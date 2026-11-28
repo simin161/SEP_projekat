@@ -61,6 +61,8 @@ sep:
     merchant-id: ${PSP_MERCHANT_ID:}
     api-secret: ${PSP_API_SECRET:}
     webhook-secret: ${PSP_WEBHOOK_SECRET:}
+  parking:
+    time-zone: ${PARKING_TIME_ZONE:Europe/Belgrade}
   jwt:
     secret: ${JWT_SECRET}
     ttl: ${JWT_TTL:PT30M}
