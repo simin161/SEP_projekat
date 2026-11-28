@@ -1,8 +1,6 @@
 package rs.sep.parking.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -10,6 +8,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+
+import java.util.List;
 
 @Getter
 @Setter
@@ -34,9 +34,15 @@ public class Zone extends BaseEntity {
     private String currency;
 
     @Column(nullable = false)
-    private int maxDurationMin;
-
-    @Column(nullable = false)
     @Builder.Default
     private boolean active = true;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @PrimaryKeyJoinColumn(name = "id", referencedColumnName = "zone_id")
+    private ZoneRule rule;
+
+    @OneToMany(fetch = FetchType.LAZY)
+    @JoinColumn(name = "zone_id", insertable = false, updatable = false)
+    @OrderBy("timeFrom")
+    private List<Tariff> tariffs;
 }

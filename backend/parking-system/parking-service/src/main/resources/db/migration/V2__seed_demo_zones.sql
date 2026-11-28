@@ -1,17 +1,17 @@
-INSERT INTO zone (id, code, name, location, currency, max_duration_min, active) VALUES
-    ('a0000000-0000-0000-0000-000000000001', 'Z1', 'Ekstra zona – Centar',       'Centar, Novi Sad',        'RSD',   60, TRUE),
-    ('a0000000-0000-0000-0000-000000000002', 'Z2', 'Prva zona – Stari grad',     'Stari grad, Novi Sad',    'RSD',  120, TRUE),
-    ('a0000000-0000-0000-0000-000000000003', 'Z3', 'Druga zona – Liman',         'Liman, Novi Sad',         'RSD',  180, TRUE),
-    ('a0000000-0000-0000-0000-000000000004', 'G1', 'Garaža Spens',               'Sutjeska 2, Novi Sad',    'RSD', 1440, TRUE),
-    ('a0000000-0000-0000-0000-000000000005', 'A1', 'Aerodrom – dugo parkiranje', 'Aerodrom Nikola Tesla',   'EUR', 1440, TRUE);
+INSERT INTO zone (id, code, name, location, currency, active) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'Z1', 'Ekstra zona – Centar',       'Centar, Novi Sad',      'RSD', TRUE),
+    ('a0000000-0000-0000-0000-000000000002', 'Z2', 'Prva zona – Stari grad',     'Stari grad, Novi Sad',  'RSD', TRUE),
+    ('a0000000-0000-0000-0000-000000000003', 'Z3', 'Druga zona – Liman',         'Liman, Novi Sad',       'RSD', TRUE),
+    ('a0000000-0000-0000-0000-000000000004', 'G1', 'Garaža Spens',               'Sutjeska 2, Novi Sad',  'RSD', TRUE),
+    ('a0000000-0000-0000-0000-000000000005', 'A1', 'Aerodrom – dugo parkiranje', 'Aerodrom Nikola Tesla', 'EUR', TRUE);
 
-INSERT INTO zone_rule (zone_id, min_duration_min, step_min, billing_from, billing_to,
-                       extensions_allowed, max_extensions, max_extension_min) VALUES
-    ('a0000000-0000-0000-0000-000000000001', 15, 15, '07:00', '21:00', FALSE, 0,       0),
-    ('a0000000-0000-0000-0000-000000000002', 30, 30, '07:00', '21:00', TRUE,  1,      60),
-    ('a0000000-0000-0000-0000-000000000003', 30, 30, '07:00', '21:00', TRUE,  NULL,  120),
-    ('a0000000-0000-0000-0000-000000000004', 60, 60, '00:00', '00:00', TRUE,  NULL, 1440),
-    ('a0000000-0000-0000-0000-000000000005', 60, 60, '00:00', '00:00', FALSE, 0,       0);
+INSERT INTO zone_rule (zone_id, min_parking_minutes, max_parking_minutes, parking_step_minutes,
+                       extensions_allowed, max_extension_count, max_minutes_per_extension) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 15,   60, 15, FALSE, 0,       0),
+    ('a0000000-0000-0000-0000-000000000002', 30,  120, 30, TRUE,  1,      60),
+    ('a0000000-0000-0000-0000-000000000003', 30,  180, 30, TRUE,  NULL,  120),
+    ('a0000000-0000-0000-0000-000000000004', 60, 1440, 60, TRUE,  NULL, 1440),
+    ('a0000000-0000-0000-0000-000000000005', 60, 1440, 60, FALSE, 0,       0);
 
 INSERT INTO tariff (id, zone_id, time_from, time_to, price_per_hour) VALUES
     ('b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '07:00', '21:00', 120.00),

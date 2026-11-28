@@ -9,24 +9,22 @@ CREATE TABLE app_user (
 );
 
 CREATE TABLE zone (
-    id               UUID PRIMARY KEY,
-    code             VARCHAR(255) NOT NULL UNIQUE,
-    name             VARCHAR(255) NOT NULL,
-    location         VARCHAR(255) NOT NULL,
-    currency         CHAR(3)      NOT NULL,
-    max_duration_min INTEGER      NOT NULL,
-    active           BOOLEAN      NOT NULL DEFAULT TRUE
+    id       UUID PRIMARY KEY,
+    code     VARCHAR(255) NOT NULL UNIQUE,
+    name     VARCHAR(255) NOT NULL,
+    location VARCHAR(255) NOT NULL,
+    currency CHAR(3)      NOT NULL,
+    active   BOOLEAN      NOT NULL DEFAULT TRUE
 );
 
 CREATE TABLE zone_rule (
-    zone_id            UUID PRIMARY KEY REFERENCES zone (id),
-    min_duration_min   INTEGER NOT NULL,
-    step_min           INTEGER NOT NULL,
-    billing_from       TIME(6),
-    billing_to         TIME(6),
-    extensions_allowed BOOLEAN NOT NULL,
-    max_extensions     INTEGER,
-    max_extension_min  INTEGER NOT NULL
+    zone_id                   UUID PRIMARY KEY REFERENCES zone (id),
+    min_parking_minutes       INTEGER NOT NULL,
+    max_parking_minutes       INTEGER NOT NULL,
+    parking_step_minutes      INTEGER NOT NULL,
+    extensions_allowed        BOOLEAN NOT NULL,
+    max_extension_count       INTEGER,
+    max_minutes_per_extension INTEGER NOT NULL
 );
 
 CREATE TABLE tariff (

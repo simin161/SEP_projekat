@@ -7,6 +7,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import rs.sep.parking.exceptions.DuplicateFoundException;
+import rs.sep.parking.exceptions.InvalidSearchException;
 import rs.sep.parking.exceptions.NotFoundException;
 
 import java.util.List;
@@ -38,6 +39,11 @@ public class ApiExceptionHandler {
                 .toList();
         problem.setProperty("errors", errors);
         return problem;
+    }
+
+    @ExceptionHandler(InvalidSearchException.class)
+    ProblemDetail badRequest(InvalidSearchException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
     record FieldViolation(String field, String message) {

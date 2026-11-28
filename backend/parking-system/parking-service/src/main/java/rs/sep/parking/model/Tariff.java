@@ -14,6 +14,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalTime;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -24,9 +25,8 @@ import java.time.LocalTime;
 @Table(name = "tariff")
 public class Tariff extends BaseEntity {
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "zone_id", nullable = false)
-    private Zone zone;
+    @Column(name = "zone_id", nullable = false)
+    private UUID zoneId;
 
     @Column(nullable = false)
     private LocalTime timeFrom;
