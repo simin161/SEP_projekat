@@ -1,4 +1,4 @@
-package rs.sep.parking.dto;
+package rs.sep.parking.dto.auth;
 
 import rs.sep.parking.model.AppUser;
 

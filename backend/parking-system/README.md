@@ -81,5 +81,7 @@ Settings that differ per environment are read from environment variables:
 | `SERVER_PORT` | HTTP port. Default 8081. |
 | `SSL_KEY_STORE`, `SSL_KEY_STORE_PASSWORD` | PKCS12 file and password for TLS 1.3. Without them the service does not start outside the `local` profile. |
 | `SSL_CLIENT_AUTH` | `need` turns on mTLS (both sides show a certificate). |
+| `JWT_SECRET` | Key that signs login tokens (HS256), at least 32 bytes. No default: without it the service does not start outside the `local` profile. |
+| `JWT_TTL` | How long a login token is valid, as an ISO-8601 duration. Default `PT30M`. |
 | `SMTP_HOST`, `SMTP_PORT` | Mail server for notifications. Default `localhost:1025` (Mailpit). |
 | `PSP_BASE_URL`, `PSP_MERCHANT_ID`, `PSP_API_SECRET`, `PSP_WEBHOOK_SECRET` | How the service reaches the PSP and proves who it is. |

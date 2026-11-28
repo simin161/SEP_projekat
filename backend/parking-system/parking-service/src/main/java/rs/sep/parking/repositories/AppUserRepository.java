@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
     boolean existsByEmailIgnoreCase(String email);
+
+    Optional<AppUser> findByEmailIgnoreCase(String email);
 }
