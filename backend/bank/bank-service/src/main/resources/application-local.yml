@@ -10,6 +10,8 @@ server:
 sep:
   psp:
     callback-url: http://localhost:8083
+  jwt:
+    secret: ${JWT_SECRET:local-dev-only-bank-jwt-secret-0123456789}
 
 logging:
   structured:

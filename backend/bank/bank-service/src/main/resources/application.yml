@@ -53,3 +53,6 @@ logging:
 sep:
   psp:
     callback-url: ${PSP_CALLBACK_URL:https://localhost:8083}
+  jwt:
+    secret: ${JWT_SECRET}
+    ttl: ${JWT_TTL:PT30M}
