@@ -13,6 +13,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.UUID;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -23,9 +25,8 @@ import lombok.Setter;
         uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "plate_number"}))
 public class Vehicle extends BaseEntity {
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private AppUser user;
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
 
     @Column(name = "plate_number", nullable = false)
     private String plateNumber;
