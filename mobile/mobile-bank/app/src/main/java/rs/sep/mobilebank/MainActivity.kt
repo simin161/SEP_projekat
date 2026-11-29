@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.layout.fillMaxWidth
 import android.content.Context
+import androidx.compose.runtime.LaunchedEffect
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,6 +53,11 @@ class MainActivity : ComponentActivity() {
                         )
                     } else {
                         ScannerScreen(
+                            token = token!!,
+                            onLogout = {
+                                prefs.edit().remove("token").apply()
+                                token = null
+                            },
                             modifier = Modifier.padding(innerPadding)
                         )
                     }
@@ -62,7 +68,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun ScannerScreen(modifier: Modifier = Modifier) {
+fun ScannerScreen(token: String, onLogout: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("mobile_bank", Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
@@ -70,12 +76,24 @@ fun ScannerScreen(modifier: Modifier = Modifier) {
     var scannedText by remember { mutableStateOf<String?>(null) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var bankUrl by remember { mutableStateOf(prefs.getString("bank_url", "http://") ?: "http://") }
+    var username by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(token) {
+        try {
+            username = withContext(Dispatchers.IO) { me(bankUrl.trim().trimEnd('/'), token) }
+        } catch (e: UnauthorizedException) {
+            onLogout()
+        } catch (e: Exception) {
+            errorText = "Cannot reach bank: ${e.message}"
+        }
+    }
 
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(text = "Mobile Bank")
+        username?.let { Text(text = "Logged in as $it") }
         Button(onClick = {
             val options = GmsBarcodeScannerOptions.Builder()
                 .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
@@ -119,6 +137,9 @@ fun ScannerScreen(modifier: Modifier = Modifier) {
             Text(text = "Check bank")
         }
         bankStatus?.let { Text(text = it) }
+        Button(onClick = onLogout) {
+            Text(text = "Log out")
+        }
     }
 }
 

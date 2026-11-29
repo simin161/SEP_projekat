@@ -31,3 +31,21 @@ fun login(baseUrl: String, username: String, password: String): String {
         connection.disconnect()
     }
 }
+
+class UnauthorizedException : Exception("Session expired, please log in again")
+
+fun me(baseUrl: String, token: String): String {
+    val connection = URL("$baseUrl/api/mobile/me").openConnection() as HttpURLConnection
+    connection.connectTimeout = 5000
+    connection.readTimeout = 5000
+    connection.setRequestProperty("Authorization", "Bearer $token")
+    try {
+        if (connection.responseCode == 401) {
+            throw UnauthorizedException()
+        }
+        val response = connection.inputStream.bufferedReader().use { it.readText() }
+        return JSONObject(response).getString("username")
+    } finally {
+        connection.disconnect()
+    }
+}
