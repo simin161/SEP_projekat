@@ -30,6 +30,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.layout.fillMaxWidth
+import android.content.Context
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,10 +40,21 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MobileBankTheme {
+                val context = LocalContext.current
+                val prefs = remember { context.getSharedPreferences("mobile_bank", Context.MODE_PRIVATE) }
+                var token by remember { mutableStateOf(prefs.getString("token", null)) }
+
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    ScannerScreen(
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    if (token == null) {
+                        LoginScreen(
+                            onLoggedIn = { newToken -> token = newToken },
+                            modifier = Modifier.padding(innerPadding)
+                        )
+                    } else {
+                        ScannerScreen(
+                            modifier = Modifier.padding(innerPadding)
+                        )
+                    }
                 }
             }
         }
@@ -50,10 +64,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ScannerScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("mobile_bank", Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
     var bankStatus by remember { mutableStateOf<String?>(null) }
     var scannedText by remember { mutableStateOf<String?>(null) }
     var errorText by remember { mutableStateOf<String?>(null) }
+    var bankUrl by remember { mutableStateOf(prefs.getString("bank_url", "http://") ?: "http://") }
 
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp),
@@ -81,10 +97,20 @@ fun ScannerScreen(modifier: Modifier = Modifier) {
         }
         scannedText?.let { Text(text = it) }
         errorText?.let { Text(text = it, color = MaterialTheme.colorScheme.error) }
+        OutlinedTextField(
+            value = bankUrl,
+            onValueChange = {
+                bankUrl = it
+                prefs.edit().putString("bank_url", it).apply()
+            },
+            label = { Text("Bank URL") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
         Button(onClick = {
             scope.launch {
                 bankStatus = try {
-                    withContext(Dispatchers.IO) { checkBank() }
+                    withContext(Dispatchers.IO) { checkBank(bankUrl.trim().trimEnd('/')) }
                 } catch (e: Exception) {
                     "Bank error: ${e.message}"
                 }
@@ -96,10 +122,9 @@ fun ScannerScreen(modifier: Modifier = Modifier) {
     }
 }
 
-private const val BANK_URL = "http://192.168.1.4:8086"
 
-fun checkBank(): String {
-    val connection = URL("$BANK_URL/actuator/health").openConnection() as HttpURLConnection
+fun checkBank(baseUrl: String): String {
+    val connection = URL("$baseUrl/actuator/health").openConnection() as HttpURLConnection
     connection.connectTimeout = 5000
     connection.readTimeout = 5000
     try {
