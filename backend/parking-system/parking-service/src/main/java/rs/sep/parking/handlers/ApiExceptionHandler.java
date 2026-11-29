@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import rs.sep.parking.exceptions.DuplicateFoundException;
 import rs.sep.parking.exceptions.InvalidSearchException;
 import rs.sep.parking.exceptions.NotFoundException;
+import rs.sep.parking.exceptions.RuleViolationException;
 
 import java.util.List;
 
@@ -44,6 +45,13 @@ public class ApiExceptionHandler {
     @ExceptionHandler(InvalidSearchException.class)
     ProblemDetail badRequest(InvalidSearchException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    @ExceptionHandler(RuleViolationException.class)
+    ProblemDetail ruleViolation(RuleViolationException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+        problem.setProperty("code", e.getCode());
+        return problem;
     }
 
     record FieldViolation(String field, String message) {
