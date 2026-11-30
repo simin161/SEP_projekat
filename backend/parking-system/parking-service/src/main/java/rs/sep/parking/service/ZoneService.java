@@ -7,24 +7,38 @@ import org.springframework.core.convert.support.DefaultConversionService;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ClassUtils;
+import rs.sep.parking.common.components.PriceCalculator;
+import rs.sep.parking.common.components.ZoneRuleValidator;
+import rs.sep.parking.dto.PriceQuote;
 import rs.sep.parking.dto.SearchCriterion;
 import rs.sep.parking.dto.ZoneResponse;
 import rs.sep.parking.exceptions.InvalidSearchException;
+import rs.sep.parking.exceptions.NotFoundException;
+import rs.sep.parking.exceptions.RuleViolationException;
 import rs.sep.parking.model.Zone;
 import rs.sep.parking.repositories.ZoneRepository;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.BiFunction;
 
 @Service
 @RequiredArgsConstructor
 public class ZoneService {
 
+    public static final String FREE_PERIOD = "FREE_PERIOD";
+
     private final ZoneRepository zoneRepository;
+    private final ZoneRuleValidator zoneRuleValidator;
+    private final PriceCalculator priceCalculator;
 
     private static final Map<String, BiFunction<Root<Zone>, CriteriaQuery<?>, Path<?>>> SEARCHABLE_FIELDS = Map.ofEntries(
             Map.entry("code", (zone, query) -> zone.get("code")),
@@ -54,6 +68,20 @@ public class ZoneService {
         List<Specification<Zone>> conditions = criteria.stream().map(this::toSpecification).toList();
         Specification<Zone> spec = Specification.allOf(conditions).and((zone, q, cb) -> cb.isTrue(zone.get("active")));
         return zoneRepository.findAll(spec, Sort.by("code")).stream().map(ZoneResponse::from).toList();
+    }
+
+    public PriceQuote quote(UUID zoneId, int durationMinutes, Instant start) {
+        Zone zone = zoneRepository.findWithDetailsById(zoneId)
+                .orElseThrow(() -> new NotFoundException("Zone"));
+        zoneRuleValidator.validateNewSession(zone, durationMinutes);
+
+        BigDecimal amount = priceCalculator.price(zone, start, durationMinutes);
+        if (amount.signum() == 0) {
+            throw new RuleViolationException(FREE_PERIOD,
+                    "Parkiranje u zoni " + zone.getCode() + " je u ovom periodu besplatno.");
+        }
+        return new PriceQuote(zoneId, durationMinutes, amount, zone.getCurrency(),
+                start, start.plus(durationMinutes, ChronoUnit.MINUTES));
     }
 
     private Specification<Zone> toSpecification(SearchCriterion criterion) {

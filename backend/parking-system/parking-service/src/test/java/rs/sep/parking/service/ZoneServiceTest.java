@@ -15,6 +15,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import rs.sep.parking.common.components.PriceCalculator;
+import rs.sep.parking.common.components.ZoneRuleValidator;
 import rs.sep.parking.dto.SearchCriterion;
 import rs.sep.parking.dto.ZoneResponse;
 import rs.sep.parking.exceptions.InvalidSearchException;
@@ -41,10 +43,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-/**
- * Unit tests without a database. The Criteria API objects are mocks, so these tests check which conditions
- * the service asks JPA for (field, operator, converted value), not which rows PostgreSQL returns.
- */
 @ExtendWith(MockitoExtension.class)
 class ZoneServiceTest {
 
@@ -63,11 +61,17 @@ class ZoneServiceTest {
     @Mock
     Path<Boolean> activePath;
 
+    @Mock
+    ZoneRuleValidator zoneRuleValidator;
+
+    @Mock
+    PriceCalculator priceCalculator;
+
     ZoneService service;
 
     @BeforeEach
     void setUp() {
-        service = new ZoneService(zoneRepository);
+        service = new ZoneService(zoneRepository, zoneRuleValidator, priceCalculator);
     }
 
     // --- loading and mapping ---
