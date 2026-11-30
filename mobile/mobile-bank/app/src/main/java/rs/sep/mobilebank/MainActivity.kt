@@ -77,6 +77,7 @@ fun ScannerScreen(token: String, onLogout: () -> Unit, modifier: Modifier = Modi
     var errorText by remember { mutableStateOf<String?>(null) }
     var bankUrl by remember { mutableStateOf(prefs.getString("bank_url", "http://") ?: "http://") }
     var username by remember { mutableStateOf<String?>(null) }
+    var preview by remember { mutableStateOf<PaymentPreview?>(null) }
 
     LaunchedEffect(token) {
         try {
@@ -103,6 +104,21 @@ fun ScannerScreen(token: String, onLogout: () -> Unit, modifier: Modifier = Modi
                 .addOnSuccessListener { barcode ->
                     scannedText = barcode.rawValue
                     errorText = null
+                    val qrText = barcode.rawValue ?: return@addOnSuccessListener
+                    scope.launch {
+                        try {
+                            preview = withContext(Dispatchers.IO) {
+                                checkQr(bankUrl.trim().trimEnd('/'), token, qrText)
+                            }
+                        } catch (e: UnauthorizedException) {
+                            onLogout()
+                        } catch (e: IllegalArgumentException) {
+                            preview = null
+                            errorText = e.message
+                        } catch (e: Exception) {
+                            errorText = "Cannot reach bank: ${e.message}"
+                        }
+                    }
                 }
                 .addOnCanceledListener {
                     errorText = "Scanning was cancelled"
@@ -113,7 +129,17 @@ fun ScannerScreen(token: String, onLogout: () -> Unit, modifier: Modifier = Modi
         }) {
             Text(text = "Scan QR")
         }
-        scannedText?.let { Text(text = it) }
+        preview?.let { p ->
+            Text(text = "Recipient: ${p.recipientName}")
+            Text(text = "Account: ${p.recipientAccount}")
+            Text(text = "Amount: ${p.amount} ${p.currency}")
+            if (p.purpose.isNotEmpty()) {
+                Text(text = "Purpose: ${p.purpose}")
+            }
+            Button(onClick = { }) {
+                Text(text = "Pay")
+            }
+        }
         errorText?.let { Text(text = it, color = MaterialTheme.colorScheme.error) }
         OutlinedTextField(
             value = bankUrl,
