@@ -18,6 +18,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import rs.sep.parking.model.enums.SessionStatus;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -28,9 +29,8 @@ import java.time.Instant;
 @Table(name = "parking_session")
 public class ParkingSession extends BaseEntity {
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private AppUser user;
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "vehicle_id", nullable = false)

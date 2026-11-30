@@ -1,0 +1,216 @@
+package rs.sep.parking.controller;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import rs.sep.parking.config.SecurityConfig;
+import rs.sep.parking.dto.ParkingOrderRequest;
+import rs.sep.parking.dto.ParkingOrderResponse;
+import rs.sep.parking.exceptions.DuplicateFoundException;
+import rs.sep.parking.exceptions.NotFoundException;
+import rs.sep.parking.exceptions.RuleViolationException;
+import rs.sep.parking.model.enums.OrderStatus;
+import rs.sep.parking.service.ParkingOrderService;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(ParkingOrderController.class)
+@Import(SecurityConfig.class)
+class ParkingOrderControllerTest {
+
+    private static final UUID ANA = UUID.randomUUID();
+    private static final UUID G1 = UUID.fromString("a0000000-0000-0000-0000-000000000004");
+    private static final UUID VEHICLE_ID = UUID.randomUUID();
+
+    @Autowired
+    MockMvc mvc;
+
+    @MockitoBean
+    ParkingOrderService parkingOrderService;
+
+    // SecurityConfig turns on the JWT resource server, which needs a decoder bean. jwt() below bypasses it.
+    @MockitoBean
+    JwtDecoder jwtDecoder;
+
+    // --- authentication and ownership ---
+
+    @Test
+    void createNeedsToken() throws Exception {
+        mvc.perform(post("/api/parking-orders").contentType(MediaType.APPLICATION_JSON).content(validBody()))
+                .andExpect(status().isUnauthorized());
+
+        verify(parkingOrderService, never()).create(any(), any());
+    }
+
+    @Test
+    void createUsesUserFromToken() throws Exception {
+        given(parkingOrderService.create(any(), any())).willReturn(pendingOrder());
+
+        create(validBody()).andExpect(status().isCreated());
+
+        verify(parkingOrderService).create(new ParkingOrderRequest(G1, VEHICLE_ID, 60), ANA);
+    }
+
+    @Test
+    void userIdInBodyIsIgnored() throws Exception {
+        given(parkingOrderService.create(any(), any())).willReturn(pendingOrder());
+
+        create("""
+                {"zoneId":"%s","vehicleId":"%s","durationMinutes":60,"userId":"%s"}"""
+                .formatted(G1, VEHICLE_ID, UUID.randomUUID()))
+                .andExpect(status().isCreated());
+
+        verify(parkingOrderService).create(any(), eq(ANA));
+    }
+
+    // --- success ---
+
+    @Test
+    void createReturnsPendingOrder() throws Exception {
+        ParkingOrderResponse order = pendingOrder();
+        given(parkingOrderService.create(any(), any())).willReturn(order);
+
+        create(validBody())
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(order.id().toString()))
+                .andExpect(jsonPath("$.status").value("PENDING_PAYMENT"))
+                .andExpect(jsonPath("$.zoneId").value(G1.toString()))
+                .andExpect(jsonPath("$.zoneName").value("Garaža Spens"))
+                .andExpect(jsonPath("$.vehicleId").value(VEHICLE_ID.toString()))
+                .andExpect(jsonPath("$.plateNumber").value("NS123AB"))
+                .andExpect(jsonPath("$.durationMinutes").value(60))
+                .andExpect(jsonPath("$.amount").value(100.00))
+                .andExpect(jsonPath("$.currency").value("RSD"))
+                .andExpect(jsonPath("$.expiresAt").value("2026-11-24T19:45:00Z"))
+                .andExpect(jsonPath("$.userId").doesNotExist());
+    }
+
+    // --- invalid request body → 400, service not called ---
+
+    @Test
+    void missingZoneIsBadRequest() throws Exception {
+        create("""
+                {"vehicleId":"%s","durationMinutes":60}""".formatted(VEHICLE_ID))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("zoneId"));
+
+        verify(parkingOrderService, never()).create(any(), any());
+    }
+
+    @Test
+    void missingVehicleIsBadRequest() throws Exception {
+        create("""
+                {"zoneId":"%s","durationMinutes":60}""".formatted(G1))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("vehicleId"));
+
+        verify(parkingOrderService, never()).create(any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -15})
+    void nonPositiveDurationIsBadRequest(int minutes) throws Exception {
+        create("""
+                {"zoneId":"%s","vehicleId":"%s","durationMinutes":%d}""".formatted(G1, VEHICLE_ID, minutes))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("durationMinutes"));
+
+        verify(parkingOrderService, never()).create(any(), any());
+    }
+
+    @Test
+    void missingDurationIsBadRequest() throws Exception {
+        // An absent int becomes 0, which @Positive rejects.
+        create("""
+                {"zoneId":"%s","vehicleId":"%s"}""".formatted(G1, VEHICLE_ID))
+                .andExpect(status().isBadRequest());
+
+        verify(parkingOrderService, never()).create(any(), any());
+    }
+
+    @Test
+    void malformedIdIsBadRequest() throws Exception {
+        create("""
+                {"zoneId":"not-a-uuid","vehicleId":"%s","durationMinutes":60}""".formatted(VEHICLE_ID))
+                .andExpect(status().isBadRequest());
+
+        verify(parkingOrderService, never()).create(any(), any());
+    }
+
+    // --- errors from the service ---
+
+    @Test
+    void unknownOrForeignVehicleIs404() throws Exception {
+        given(parkingOrderService.create(any(), any())).willThrow(new NotFoundException("Vehicle"));
+
+        create(validBody())
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Vehicle not found"));
+    }
+
+    @Test
+    void alreadyParkedVehicleIs409() throws Exception {
+        given(parkingOrderService.create(any(), any())).willThrow(
+                new DuplicateFoundException("Vehicle NS123AB already has an active parking session."));
+
+        create(validBody())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Vehicle NS123AB already has an active parking session."));
+    }
+
+    @Test
+    void zoneRuleViolationIs422WithCode() throws Exception {
+        given(parkingOrderService.create(any(), any())).willThrow(
+                new RuleViolationException("DURATION_STEP", "In the zone G1 duration goes in steps of 60 min."));
+
+        create(validBody())
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("DURATION_STEP"))
+                .andExpect(jsonPath("$.detail").value("In the zone G1 duration goes in steps of 60 min."));
+    }
+
+    // --- helpers ---
+
+    private ResultActions create(String json) throws Exception {
+        return mvc.perform(post("/api/parking-orders")
+                .with(signedInAs(ANA))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json));
+    }
+
+    private static String validBody() {
+        return """
+                {"zoneId":"%s","vehicleId":"%s","durationMinutes":60}""".formatted(G1, VEHICLE_ID);
+    }
+
+    private static ParkingOrderResponse pendingOrder() {
+        return new ParkingOrderResponse(UUID.randomUUID(), OrderStatus.PENDING_PAYMENT, G1, "Garaža Spens",
+                VEHICLE_ID, "NS123AB", 60, new BigDecimal("100.00"), "RSD",
+                Instant.parse("2026-11-24T19:45:00Z"), Instant.parse("2026-11-24T19:30:00Z"));
+    }
+
+    private static RequestPostProcessor signedInAs(UUID userId) {
+        return jwt().jwt(token -> token.subject(userId.toString()));
+    }
+}

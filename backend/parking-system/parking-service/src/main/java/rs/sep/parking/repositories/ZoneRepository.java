@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import rs.sep.parking.model.Zone;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ZoneRepository extends JpaRepository<Zone, UUID>, JpaSpecificationExecutor<Zone> {
@@ -15,4 +16,7 @@ public interface ZoneRepository extends JpaRepository<Zone, UUID>, JpaSpecificat
     @Override
     @EntityGraph(attributePaths = {"rule", "tariffs"})
     List<Zone> findAll(Specification<Zone> spec, Sort sort);
+
+    @EntityGraph(attributePaths = {"rule", "tariffs"})
+    Optional<Zone> findWithDetailsById(UUID id);
 }
