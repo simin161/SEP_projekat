@@ -1,0 +1,31 @@
+@baseUrl = http://localhost:8082
+
+### Log in as the seeded super admin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email": "admin@psp.local", "password": "ChangeMe12345"}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Who am I
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### Admin API with a restricted session (expect 403)
+GET {{baseUrl}}/api/admin/merchants
+Authorization: Bearer {{token}}
+
+### Wrong password (repeat 10 times to lock the account)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email": "admin@psp.local", "password": "wrong-password-1"}
+
+### Log out
+POST {{baseUrl}}/api/auth/logout
+Authorization: Bearer {{token}}
+
+### After logout (expect 401)
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{token}}
