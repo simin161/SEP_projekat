@@ -134,3 +134,34 @@ fun pay(baseUrl: String, token: String, qrText: String): PaymentResult {
         connection.disconnect()
     }
 }
+
+data class AccountInfo(
+    val accountNumber: String,
+    val available: String,
+    val reserved: String,
+    val currency: String
+)
+
+fun account(baseUrl: String, token: String): AccountInfo {
+    val connection = URL("$baseUrl/api/mobile/account").openConnection() as HttpURLConnection
+    connection.connectTimeout = 5000
+    connection.readTimeout = 5000
+    connection.setRequestProperty("Authorization", "Bearer $token")
+    try {
+        if (connection.responseCode == 401) {
+            throw UnauthorizedException()
+        }
+        if (connection.responseCode != 200) {
+            throw IllegalStateException("Bank error: ${connection.responseCode}")
+        }
+        val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        return AccountInfo(
+            accountNumber = json.getString("accountNumber"),
+            available = String.format(Locale.US, "%.2f", json.getDouble("available")),
+            reserved = String.format(Locale.US, "%.2f", json.getDouble("reserved")),
+            currency = json.getString("currency")
+        )
+    } finally {
+        connection.disconnect()
+    }
+}

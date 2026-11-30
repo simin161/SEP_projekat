@@ -74,10 +74,12 @@ fun ScannerScreen(token: String, onLogout: () -> Unit, modifier: Modifier = Modi
     var username by remember { mutableStateOf<String?>(null) }
     var preview by remember { mutableStateOf<PaymentPreview?>(null) }
     var result by remember { mutableStateOf<PaymentResult?>(null) }
+    var accountInfo by remember { mutableStateOf<AccountInfo?>(null) }
 
     LaunchedEffect(token) {
         try {
             username = withContext(Dispatchers.IO) { me(bankUrl.trim().trimEnd('/'), token) }
+            accountInfo = withContext(Dispatchers.IO) { account(bankUrl.trim().trimEnd('/'), token) }
         } catch (e: UnauthorizedException) {
             onLogout()
         } catch (e: Exception) {
@@ -91,6 +93,11 @@ fun ScannerScreen(token: String, onLogout: () -> Unit, modifier: Modifier = Modi
     ) {
         Text(text = "Mobile Bank")
         username?.let { Text(text = "Logged in as $it") }
+        accountInfo?.let { a ->
+            Text(text = "Account: ${a.accountNumber}")
+            Text(text = "Available: ${a.available} ${a.currency}")
+            Text(text = "Reserved: ${a.reserved} ${a.currency}")
+        }
         Button(onClick = {
             val options = GmsBarcodeScannerOptions.Builder()
                 .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
@@ -128,7 +135,7 @@ fun ScannerScreen(token: String, onLogout: () -> Unit, modifier: Modifier = Modi
         }
         preview?.let { p ->
             Text(text = "Recipient: ${p.recipientName}")
-            Text(text = "Account: ${p.recipientAccount}")
+            Text(text = "Recipient account: ${p.recipientAccount}")
             Text(text = "Amount: ${p.amount} ${p.currency}")
             if (p.purpose.isNotEmpty()) {
                 Text(text = "Purpose: ${p.purpose}")
@@ -142,6 +149,9 @@ fun ScannerScreen(token: String, onLogout: () -> Unit, modifier: Modifier = Modi
                                 pay(bankUrl.trim().trimEnd('/'), token, qrText)
                             }
                             preview = null
+                            accountInfo = withContext(Dispatchers.IO) {
+                                account(bankUrl.trim().trimEnd('/'), token)
+                            }
                         } catch (e: UnauthorizedException) {
                             onLogout()
                         } catch (e: IllegalArgumentException) {
