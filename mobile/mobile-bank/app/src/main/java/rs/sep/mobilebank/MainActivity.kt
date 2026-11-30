@@ -24,14 +24,10 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import rs.sep.mobilebank.ui.theme.MobileBankTheme
-import java.net.URL
-import java.net.HttpURLConnection
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.foundation.layout.fillMaxWidth
 import android.content.Context
 import androidx.compose.runtime.LaunchedEffect
 
@@ -72,12 +68,12 @@ fun ScannerScreen(token: String, onLogout: () -> Unit, modifier: Modifier = Modi
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("mobile_bank", Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
-    var bankStatus by remember { mutableStateOf<String?>(null) }
     var scannedText by remember { mutableStateOf<String?>(null) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var bankUrl by remember { mutableStateOf(prefs.getString("bank_url", "http://") ?: "http://") }
     var username by remember { mutableStateOf<String?>(null) }
     var preview by remember { mutableStateOf<PaymentPreview?>(null) }
+    var result by remember { mutableStateOf<PaymentResult?>(null) }
 
     LaunchedEffect(token) {
         try {
@@ -104,6 +100,7 @@ fun ScannerScreen(token: String, onLogout: () -> Unit, modifier: Modifier = Modi
                 .addOnSuccessListener { barcode ->
                     scannedText = barcode.rawValue
                     errorText = null
+                    result = null
                     val qrText = barcode.rawValue ?: return@addOnSuccessListener
                     scope.launch {
                         try {
@@ -136,47 +133,40 @@ fun ScannerScreen(token: String, onLogout: () -> Unit, modifier: Modifier = Modi
             if (p.purpose.isNotEmpty()) {
                 Text(text = "Purpose: ${p.purpose}")
             }
-            Button(onClick = { }) {
+            Button(onClick = {
+                scannedText?.let { qrText ->
+                    errorText = null
+                    scope.launch {
+                        try {
+                            result = withContext(Dispatchers.IO) {
+                                pay(bankUrl.trim().trimEnd('/'), token, qrText)
+                            }
+                            preview = null
+                        } catch (e: UnauthorizedException) {
+                            onLogout()
+                        } catch (e: IllegalArgumentException) {
+                            errorText = e.message
+                        } catch (e: Exception) {
+                            errorText = "Cannot reach bank: ${e.message}"
+                        }
+                    }
+                }
+            }) {
                 Text(text = "Pay")
             }
         }
-        errorText?.let { Text(text = it, color = MaterialTheme.colorScheme.error) }
-        OutlinedTextField(
-            value = bankUrl,
-            onValueChange = {
-                bankUrl = it
-                prefs.edit().putString("bank_url", it).apply()
-            },
-            label = { Text("Bank URL") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Button(onClick = {
-            scope.launch {
-                bankStatus = try {
-                    withContext(Dispatchers.IO) { checkBank(bankUrl.trim().trimEnd('/')) }
-                } catch (e: Exception) {
-                    "Bank error: ${e.message}"
-                }
+        result?.let { r ->
+            if (r.status == "SUCCEEDED") {
+                Text(text = "Payment successful", color = MaterialTheme.colorScheme.primary)
+            } else {
+                Text(text = "Payment failed: ${r.message}", color = MaterialTheme.colorScheme.error)
             }
-        }) {
-            Text(text = "Check bank")
+            Text(text = "Amount: ${r.amount} ${r.currency}")
+            Text(text = "Transaction: ${r.transactionId}")
         }
-        bankStatus?.let { Text(text = it) }
+        errorText?.let { Text(text = it, color = MaterialTheme.colorScheme.error) }
         Button(onClick = onLogout) {
             Text(text = "Log out")
         }
-    }
-}
-
-
-fun checkBank(baseUrl: String): String {
-    val connection = URL("$baseUrl/actuator/health").openConnection() as HttpURLConnection
-    connection.connectTimeout = 5000
-    connection.readTimeout = 5000
-    try {
-        return connection.inputStream.bufferedReader().use { it.readText() }
-    } finally {
-        connection.disconnect()
     }
 }

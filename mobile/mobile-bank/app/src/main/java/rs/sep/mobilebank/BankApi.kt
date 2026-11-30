@@ -93,3 +93,44 @@ fun checkQr(baseUrl: String, token: String, qrText: String): PaymentPreview {
         connection.disconnect()
     }
 }
+
+data class PaymentResult(
+    val transactionId: String,
+    val status: String,
+    val amount: String,
+    val currency: String,
+    val message: String
+)
+
+fun pay(baseUrl: String, token: String, qrText: String): PaymentResult {
+    val connection = URL("$baseUrl/api/mobile/payments/qr/pay").openConnection() as HttpURLConnection
+    connection.requestMethod = "POST"
+    connection.connectTimeout = 5000
+    connection.readTimeout = 5000
+    connection.doOutput = true
+    connection.setRequestProperty("Content-Type", "application/json")
+    connection.setRequestProperty("Authorization", "Bearer $token")
+    try {
+        val body = JSONObject().put("qrText", qrText).toString()
+        connection.outputStream.use { it.write(body.toByteArray()) }
+
+        if (connection.responseCode == 401) {
+            throw UnauthorizedException()
+        }
+        if (connection.responseCode == 400) {
+            val error = connection.errorStream.bufferedReader().use { it.readText() }
+            throw IllegalArgumentException(JSONObject(error).getString("detail"))
+        }
+
+        val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        return PaymentResult(
+            transactionId = json.getString("transactionId"),
+            status = json.getString("status"),
+            amount = String.format(Locale.US, "%.2f", json.getDouble("amount")),
+            currency = json.getString("currency"),
+            message = json.getString("message")
+        )
+    } finally {
+        connection.disconnect()
+    }
+}
