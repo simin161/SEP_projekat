@@ -1,7 +1,22 @@
 package rs.sep.bank.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import rs.sep.bank.model.PaymentForm;
 
+import java.time.Instant;
+
 public interface PaymentFormRepository extends JpaRepository<PaymentForm, String> {
+    @Modifying
+    @Query("""
+            UPDATE PaymentForm f
+            SET f.status = rs.sep.bank.model.enums.PaymentFormStatus.USED,
+                f.usedAt = :now
+            WHERE f.paymentId = :paymentId
+              AND f.status = rs.sep.bank.model.enums.PaymentFormStatus.NEW
+              AND f.expiresAt > :now
+            """)
+    int markUsed(@Param("paymentId") String paymentId, @Param("now") Instant now);
 }
