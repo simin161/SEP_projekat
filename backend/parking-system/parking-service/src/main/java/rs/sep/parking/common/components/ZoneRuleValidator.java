@@ -17,7 +17,7 @@ public class ZoneRuleValidator {
         String code = zone.getCode();
 
         if (!zone.isActive()) {
-            throw new RuleViolationException(ZONE_INACTIVE, "Zona " + code + " trenutno nije aktivna.");
+            throw new RuleViolationException(ZONE_INACTIVE, "Zone " + code + " is not currently active.");
         }
 
         ZoneRule rule = zone.getRule();
@@ -27,15 +27,15 @@ public class ZoneRuleValidator {
 
         if (durationMinutes < rule.getMinParkingMinutes()) {
             throw new RuleViolationException(DURATION_TOO_SHORT,
-                    "Najkraće trajanje u zoni " + code + " je " + rule.getMinParkingMinutes() + " min.");
+                    "Shortest duration in the zone " + code + " is " + rule.getMinParkingMinutes() + " min.");
         }
         if (durationMinutes > rule.getMaxParkingMinutes()) {
             throw new RuleViolationException(DURATION_TOO_LONG,
-                    "Najduže trajanje u zoni " + code + " je " + rule.getMaxParkingMinutes() + " min.");
+                    "Longest duration in the zone " + code + " is " + rule.getMaxParkingMinutes() + " min.");
         }
         if ((durationMinutes - rule.getMinParkingMinutes()) % rule.getParkingStepMinutes() != 0) {
             throw new RuleViolationException(DURATION_STEP,
-                    "U zoni " + code + " trajanje ide u koracima od " + rule.getParkingStepMinutes() + " min.");
+                    "In the zone " + code + " duration goes in steps of " + rule.getParkingStepMinutes() + " min.");
         }
     }
 }

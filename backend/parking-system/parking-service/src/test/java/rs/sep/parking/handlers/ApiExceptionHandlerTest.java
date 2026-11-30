@@ -14,10 +14,10 @@ class ApiExceptionHandlerTest {
     @Test
     void ruleViolationIs422WithCodeAndMessage() {
         ProblemDetail problem = handler.ruleViolation(
-                new RuleViolationException("DURATION_STEP", "U zoni Z1 trajanje ide u koracima od 15 min."));
+                new RuleViolationException("DURATION_STEP", "In the zone Z1 duration goes in steps of 15 min."));
 
         assertThat(problem.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        assertThat(problem.getDetail()).isEqualTo("U zoni Z1 trajanje ide u koracima od 15 min.");
+        assertThat(problem.getDetail()).isEqualTo("In the zone Z1 duration goes in steps of 15 min.");
         assertThat(problem.getProperties()).containsEntry("code", "DURATION_STEP");
     }
 }

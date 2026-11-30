@@ -187,12 +187,12 @@ class ZoneControllerTest {
     @Test
     void ruleViolationIs422WithCode() throws Exception {
         given(zoneService.quote(any(), anyInt(), any())).willThrow(
-                new RuleViolationException("DURATION_STEP", "U zoni Z1 trajanje ide u koracima od 15 min."));
+                new RuleViolationException("DURATION_STEP", "In the zone Z1 duration goes in steps of 15 min."));
 
         mvc.perform(get("/api/zones/{id}/quote", Z1_ID).param("durationMinutes", "20").with(signedIn()))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("DURATION_STEP"))
-                .andExpect(jsonPath("$.detail").value("U zoni Z1 trajanje ide u koracima od 15 min."));
+                .andExpect(jsonPath("$.detail").value("In the zone Z1 duration goes in steps of 15 min."));
     }
 
     @Test

@@ -46,11 +46,11 @@ class ZoneRuleValidatorTest {
     @Test
     void messageNamesTheZoneAndTheLimit() {
         assertThatThrownBy(() -> validator.validateNewSession(z1, 10))
-                .hasMessage("Najkraće trajanje u zoni Z1 je 15 min.");
+                .hasMessage("Shortest duration in the zone Z1 is 15 min.");
         assertThatThrownBy(() -> validator.validateNewSession(z1, 75))
-                .hasMessage("Najduže trajanje u zoni Z1 je 60 min.");
+                .hasMessage("Longest duration in the zone Z1 is 60 min.");
         assertThatThrownBy(() -> validator.validateNewSession(z1, 20))
-                .hasMessage("U zoni Z1 trajanje ide u koracima od 15 min.");
+                .hasMessage("In the zone Z1 duration goes in steps of 15 min.");
     }
 
     @Test
@@ -60,7 +60,7 @@ class ZoneRuleValidatorTest {
         assertThatThrownBy(() -> validator.validateNewSession(inactive, 60))
                 .isInstanceOf(RuleViolationException.class)
                 .hasFieldOrPropertyWithValue("code", ZONE_INACTIVE)
-                .hasMessage("Zona Z3 trenutno nije aktivna.");
+                .hasMessage("Zone Z3 is not currently active.");
     }
 
     @Test

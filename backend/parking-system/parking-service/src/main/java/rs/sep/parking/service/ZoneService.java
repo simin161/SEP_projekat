@@ -78,7 +78,7 @@ public class ZoneService {
         BigDecimal amount = priceCalculator.price(zone, start, durationMinutes);
         if (amount.signum() == 0) {
             throw new RuleViolationException(FREE_PERIOD,
-                    "Parkiranje u zoni " + zone.getCode() + " je u ovom periodu besplatno.");
+                    "Parking in the zone " + zone.getCode() + " is free during this period.");
         }
         return new PriceQuote(zoneId, durationMinutes, amount, zone.getCurrency(),
                 start, start.plus(durationMinutes, ChronoUnit.MINUTES));

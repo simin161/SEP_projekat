@@ -6,6 +6,7 @@ import rs.sep.parking.model.Tariff;
 import rs.sep.parking.model.Zone;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -19,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * exact (isEqualTo on BigDecimal also checks the scale, so "90.00" asserts two decimals).
  */
 public class PriceCalculatorTest {
-    private final PriceCalculator calculator = new PriceCalculator(new ParkingProperties(ZoneId.of("Europe/Belgrade")));
+    private final PriceCalculator calculator = new PriceCalculator(new ParkingProperties(ZoneId.of("Europe/Belgrade"), Duration.ofMinutes(15)));
 
     // --- one tariff ---
 

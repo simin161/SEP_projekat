@@ -63,6 +63,7 @@ sep:
     webhook-secret: ${PSP_WEBHOOK_SECRET:}
   parking:
     time-zone: ${PARKING_TIME_ZONE:Europe/Belgrade}
+    order-payment-timeout: ${PARKING_ORDER_PAYMENT_TIMEOUT:PT15M}
   jwt:
     secret: ${JWT_SECRET}
     ttl: ${JWT_TTL:PT30M}

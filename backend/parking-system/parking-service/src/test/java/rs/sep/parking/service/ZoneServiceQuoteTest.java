@@ -18,6 +18,7 @@ import rs.sep.parking.model.ZoneRule;
 import rs.sep.parking.repositories.ZoneRepository;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -49,7 +50,7 @@ class ZoneServiceQuoteTest {
     @BeforeEach
     void setUp() {
         service = new ZoneService(zoneRepository, new ZoneRuleValidator(),
-                new PriceCalculator(new ParkingProperties(BELGRADE)));
+                new PriceCalculator(new ParkingProperties(BELGRADE, Duration.ofMinutes(15))));
     }
 
     @Test
@@ -102,7 +103,7 @@ class ZoneServiceQuoteTest {
         assertThatThrownBy(() -> service.quote(z1.getId(), 30, belgrade(21, 30)))
                 .isInstanceOf(RuleViolationException.class)
                 .hasFieldOrPropertyWithValue("code", FREE_PERIOD)
-                .hasMessage("Parkiranje u zoni Z1 je u ovom periodu besplatno.");
+                .hasMessage("Parking in the zone Z1 is free during this period.");
     }
 
     @Test
