@@ -6,8 +6,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.sep.psp.dto.request.ChangePasswordRequest;
 import rs.sep.psp.dto.request.LoginRequest;
+import rs.sep.psp.dto.request.MfaCodeRequest;
 import rs.sep.psp.dto.response.LoginResponse;
 import rs.sep.psp.dto.response.MeResponse;
+import rs.sep.psp.dto.response.MfaSetupResponse;
+import rs.sep.psp.exception.ConflictException;
 import rs.sep.psp.exception.ForbiddenException;
 import rs.sep.psp.exception.InvalidCredentialsException;
 import rs.sep.psp.exception.NotFoundException;
@@ -23,7 +26,9 @@ import rs.sep.psp.security.CurrentUser;
 import rs.sep.psp.security.SessionData;
 import rs.sep.psp.security.SessionScope;
 import rs.sep.psp.security.SessionService;
+import rs.sep.psp.util.EncryptionService;
 import rs.sep.psp.util.PasswordPolicy;
+import rs.sep.psp.util.TotpService;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -31,6 +36,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.OptionalLong;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -47,6 +54,8 @@ public class AuthService {
     private final PasswordHistoryRepository historyRepository;
     private final PasswordPolicy passwordPolicy;
     private final PasswordEncoder passwordEncoder;
+    private final TotpService totpService;
+    private final EncryptionService encryptionService;
     private final SessionService sessionService;
     private final AuditService auditService;
     private final Clock clock;
@@ -69,7 +78,7 @@ public class AuthService {
             throw new InvalidCredentialsException();
         }
         if (!passwordMatches) {
-            registerFailedAttempt(user.getId(), now, sourceIp);
+            registerFailedAttempt(user.getId(), now, sourceIp, "BAD_PASSWORD");
             throw new InvalidCredentialsException();
         }
 
@@ -84,11 +93,8 @@ public class AuthService {
 
     @Transactional
     public LoginResponse changePassword(CurrentUser currentUser, ChangePasswordRequest request, String sourceIp) {
-        if (currentUser.scope() != SessionScope.PASSWORD_CHANGE && currentUser.scope() != SessionScope.FULL) {
-            throw new ForbiddenException("auth.wrongStep", "Finish signing in before changing the password");
-        }
-        PspUser user = userRepository.findById(currentUser.userId())
-                .orElseThrow(() -> new NotFoundException("user"));
+        requireScope(currentUser, SessionScope.PASSWORD_CHANGE, SessionScope.FULL);
+        PspUser user = loadUser(currentUser);
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             auditPasswordChangeFailure(user.getId(), sourceIp, "password.currentIncorrect");
             throw new ValidationException("password.currentIncorrect", "Current password is incorrect");
@@ -112,12 +118,67 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         user.setMustChangePassword(false);
 
-        sessionService.delete(currentUser.sessionKey());
         SessionScope next = currentUser.scope() == SessionScope.FULL ? SessionScope.FULL : nextScope(user);
-        String token = sessionService.create(new SessionData(user.getId(), user.getRole(), currentUser.merchantId(), next));
         auditService.log(user.getId(), ActorType.USER, AuditAction.PASSWORD_CHANGED, USER_ENTITY,
                 user.getId().toString(), AuditResult.SUCCESS, sourceIp, Map.of("next", next.name()));
-        return new LoginResponse(token, next);
+        return rotateSession(currentUser, next);
+    }
+
+    @Transactional
+    public MfaSetupResponse mfaSetup(CurrentUser currentUser, String sourceIp) {
+        requireScope(currentUser, SessionScope.MFA_SETUP);
+        PspUser user = loadUser(currentUser);
+        String secret = totpService.generateSecret();
+        user.setMfaSecretEnc(encryptionService.encrypt(secret));
+        auditService.log(user.getId(), ActorType.USER, AuditAction.MFA_SETUP_STARTED, USER_ENTITY,
+                user.getId().toString(), AuditResult.SUCCESS, sourceIp, null);
+        return new MfaSetupResponse(secret, totpService.otpauthUri(user.getEmail(), secret));
+    }
+
+    @Transactional
+    public LoginResponse mfaConfirm(CurrentUser currentUser, MfaCodeRequest request, String sourceIp) {
+        requireScope(currentUser, SessionScope.MFA_SETUP);
+        PspUser user = loadUser(currentUser);
+        if (user.getMfaSecretEnc() == null) {
+            throw new ConflictException("mfa.setupNotStarted", "Start MFA setup first");
+        }
+        OptionalLong step = totpService.verify(encryptionService.decrypt(user.getMfaSecretEnc()), request.code());
+        if (step.isEmpty()) {
+            auditService.log(user.getId(), ActorType.USER, AuditAction.MFA_CONFIRM_FAILED, USER_ENTITY,
+                    user.getId().toString(), AuditResult.FAILURE, sourceIp, null);
+            throw new ValidationException("mfa.invalidCode", "The code is not valid");
+        }
+        user.setLastTotpStep(step.getAsLong());
+        user.setMfaEnabled(true);
+        auditService.log(user.getId(), ActorType.USER, AuditAction.MFA_ENABLED, USER_ENTITY,
+                user.getId().toString(), AuditResult.SUCCESS, sourceIp, null);
+        return rotateSession(currentUser, SessionScope.FULL);
+    }
+
+    @Transactional(noRollbackFor = InvalidCredentialsException.class)
+    public LoginResponse loginMfa(CurrentUser currentUser, MfaCodeRequest request, String sourceIp) {
+        requireScope(currentUser, SessionScope.MFA_PENDING);
+        PspUser user = loadUser(currentUser);
+        Instant now = Instant.now(clock);
+        if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
+            auditFailure(user.getId(), sourceIp, "LOCKED");
+            sessionService.delete(currentUser.sessionKey());
+            throw invalidCode();
+        }
+        OptionalLong step = totpService.verify(encryptionService.decrypt(user.getMfaSecretEnc()), request.code());
+        if (step.isEmpty()) {
+            registerFailedAttempt(user.getId(), now, sourceIp, "BAD_TOTP");
+            throw invalidCode();
+        }
+        if (userRepository.claimTotpStep(user.getId(), step.getAsLong()) == 0) {
+            registerFailedAttempt(user.getId(), now, sourceIp, "REPLAYED_TOTP");
+            throw invalidCode();
+        }
+
+        userRepository.resetFailedLogins(user.getId());
+        auditService.log(user.getId(), ActorType.USER, AuditAction.LOGIN_SUCCEEDED, USER_ENTITY,
+                user.getId().toString(), AuditResult.SUCCESS, sourceIp, Map.of("scope", SessionScope.FULL.name()));
+        return rotateSession(currentUser, SessionScope.FULL);
     }
 
     public void logout(CurrentUser currentUser, String sourceIp) {
@@ -128,15 +189,35 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public MeResponse me(CurrentUser currentUser) {
-        PspUser user = userRepository.findById(currentUser.userId())
-                .orElseThrow(() -> new NotFoundException("user"));
+        PspUser user = loadUser(currentUser);
         return new MeResponse(user.getId(), user.getEmail(), user.getRole(), currentUser.merchantId(),
                 currentUser.scope(), user.isMfaEnabled());
     }
 
-    private void registerFailedAttempt(UUID userId, Instant now, String sourceIp) {
+    private PspUser loadUser(CurrentUser currentUser) {
+        return userRepository.findById(currentUser.userId()).orElseThrow(() -> new NotFoundException("user"));
+    }
+
+    private static void requireScope(CurrentUser currentUser, SessionScope... allowed) {
+        if (!Set.of(allowed).contains(currentUser.scope())) {
+            throw new ForbiddenException("auth.wrongStep", "This sign-in step is not available now");
+        }
+    }
+
+    private LoginResponse rotateSession(CurrentUser currentUser, SessionScope next) {
+        sessionService.delete(currentUser.sessionKey());
+        String token = sessionService.create(
+                new SessionData(currentUser.userId(), currentUser.role(), currentUser.merchantId(), next));
+        return new LoginResponse(token, next);
+    }
+
+    private static InvalidCredentialsException invalidCode() {
+        return new InvalidCredentialsException("auth.invalidCode", "The code is not valid");
+    }
+
+    private void registerFailedAttempt(UUID userId, Instant now, String sourceIp, String reason) {
         userRepository.incrementFailedLogins(userId);
-        auditFailure(userId, sourceIp, "BAD_PASSWORD");
+        auditFailure(userId, sourceIp, reason);
         if (userRepository.lockIfTooManyFailures(userId, MAX_FAILED_LOGINS, now.plus(LOCK_DURATION)) == 1) {
             auditService.log(userId, ActorType.SERVICE, AuditAction.ACCOUNT_LOCKED, USER_ENTITY, userId.toString(),
                     AuditResult.SUCCESS, sourceIp, Map.of("lockedForMinutes", LOCK_DURATION.toMinutes()));

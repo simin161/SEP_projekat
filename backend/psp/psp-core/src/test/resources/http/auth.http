@@ -64,3 +64,37 @@ Content-Type: application/json
 ### The token from before the change no longer works (expect 401)
 GET {{baseUrl}}/api/auth/me
 Authorization: Bearer {{oldToken}}
+
+### Start MFA setup (needs the MFA_SETUP token) - scan otpauthUri as a QR code or type the secret into the app
+POST {{baseUrl}}/api/auth/mfa/setup
+Authorization: Bearer {{token}}
+
+### Confirm MFA with the 6-digit code from the authenticator app (expect next FULL)
+POST {{baseUrl}}/api/auth/mfa/confirm
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"code": "000000"}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Admin API with a FULL session (expect 404 until step 6 adds the endpoint, not 403)
+GET {{baseUrl}}/api/admin/merchants
+Authorization: Bearer {{token}}
+
+### Log in with the new password (expect next MFA_PENDING)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email": "admin@psp.local", "password": "AdminPassword2026"}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Second factor (expect next FULL; sending the same code again is rejected)
+POST {{baseUrl}}/api/auth/login/mfa
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"code": "000000"}
+
+> {% client.global.set("token", response.body.token); %}

@@ -5,7 +5,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import rs.sep.psp.dto.request.ChangePasswordRequest;
 import rs.sep.psp.dto.request.LoginRequest;
+import rs.sep.psp.dto.request.MfaCodeRequest;
 import rs.sep.psp.dto.response.LoginResponse;
+import rs.sep.psp.dto.response.MfaSetupResponse;
 import rs.sep.psp.exception.ForbiddenException;
 import rs.sep.psp.exception.InvalidCredentialsException;
 import rs.sep.psp.exception.ValidationException;
@@ -19,7 +21,9 @@ import rs.sep.psp.security.CurrentUser;
 import rs.sep.psp.security.SessionData;
 import rs.sep.psp.security.SessionScope;
 import rs.sep.psp.security.SessionService;
+import rs.sep.psp.util.EncryptionService;
 import rs.sep.psp.util.PasswordPolicy;
+import rs.sep.psp.util.TotpService;
 
 import java.lang.reflect.Field;
 import java.time.Clock;
@@ -27,11 +31,13 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -50,6 +56,8 @@ class AuthServiceTest {
     private final PasswordHistoryRepository historyRepository = mock(PasswordHistoryRepository.class);
     private final PasswordPolicy passwordPolicy = mock(PasswordPolicy.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+    private final TotpService totpService = mock(TotpService.class);
+    private final EncryptionService encryptionService = mock(EncryptionService.class);
     private final SessionService sessionService = mock(SessionService.class);
     private final AuditService auditService = mock(AuditService.class);
     private AuthService authService;
@@ -58,7 +66,7 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() throws Exception {
         authService = new AuthService(userRepository, historyRepository, passwordPolicy, passwordEncoder,
-                sessionService, auditService, Clock.fixed(NOW, ZoneOffset.UTC));
+                totpService, encryptionService, sessionService, auditService, Clock.fixed(NOW, ZoneOffset.UTC));
         admin = PspUser.builder().email("admin@psp.local").passwordHash("hash").role(Role.SUPER_ADMIN).build();
         setId(admin, UUID.randomUUID());
         given(passwordEncoder.encode(anyString())).willReturn("dummy");
@@ -211,6 +219,115 @@ class AuthServiceTest {
                 new ChangePasswordRequest("oldPassword123", "newPassword123"), IP);
 
         assertThat(response.next()).isEqualTo(SessionScope.FULL);
+    }
+
+    @Test
+    void mfaSetupStoresTheSecretEncryptedAndReturnsTheUri() {
+        given(userRepository.findById(admin.getId())).willReturn(Optional.of(admin));
+        given(totpService.generateSecret()).willReturn("SECRET");
+        given(totpService.otpauthUri("admin@psp.local", "SECRET")).willReturn("otpauth://uri");
+        given(encryptionService.encrypt("SECRET")).willReturn(new byte[]{1, 2, 3});
+
+        MfaSetupResponse response = authService.mfaSetup(session(SessionScope.MFA_SETUP), IP);
+
+        assertThat(response).isEqualTo(new MfaSetupResponse("SECRET", "otpauth://uri"));
+        assertThat(admin.getMfaSecretEnc()).containsExactly(1, 2, 3);
+        assertThat(admin.isMfaEnabled()).isFalse();
+    }
+
+    @Test
+    void mfaSetupIsOnlyForTheSetupStep() {
+        assertThatThrownBy(() -> authService.mfaSetup(session(SessionScope.FULL), IP))
+                .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void validConfirmationEnablesMfaAndGivesAFullSession() {
+        givenMfaSecret();
+        given(totpService.verify("SECRET", "123456")).willReturn(OptionalLong.of(42));
+
+        LoginResponse response = authService.mfaConfirm(session(SessionScope.MFA_SETUP), new MfaCodeRequest("123456"), IP);
+
+        assertThat(response.next()).isEqualTo(SessionScope.FULL);
+        assertThat(admin.isMfaEnabled()).isTrue();
+        assertThat(admin.getLastTotpStep()).isEqualTo(42);
+        verify(sessionService).delete("psp:session:old");
+    }
+
+    @Test
+    void wrongConfirmationCodeLeavesMfaDisabled() {
+        givenMfaSecret();
+        given(totpService.verify("SECRET", "000000")).willReturn(OptionalLong.empty());
+
+        assertThatThrownBy(() -> authService.mfaConfirm(session(SessionScope.MFA_SETUP),
+                new MfaCodeRequest("000000"), IP))
+                .isInstanceOf(ValidationException.class)
+                .hasFieldOrPropertyWithValue("code", "mfa.invalidCode");
+        assertThat(admin.isMfaEnabled()).isFalse();
+        verify(sessionService, never()).create(any());
+    }
+
+    @Test
+    void validLoginCodeGivesAFullSession() {
+        givenMfaSecret();
+        given(totpService.verify("SECRET", "123456")).willReturn(OptionalLong.of(42));
+        given(userRepository.claimTotpStep(admin.getId(), 42)).willReturn(1);
+
+        LoginResponse response = authService.loginMfa(session(SessionScope.MFA_PENDING), new MfaCodeRequest("123456"), IP);
+
+        assertThat(response).isEqualTo(new LoginResponse("token", SessionScope.FULL));
+        verify(userRepository).resetFailedLogins(admin.getId());
+        verify(sessionService).create(new SessionData(admin.getId(), Role.SUPER_ADMIN, null, SessionScope.FULL));
+    }
+
+    @Test
+    void replayedLoginCodeIsRejectedAndCounted() {
+        givenMfaSecret();
+        given(totpService.verify("SECRET", "123456")).willReturn(OptionalLong.of(42));
+        given(userRepository.claimTotpStep(admin.getId(), 42)).willReturn(0);
+
+        assertThatThrownBy(() -> authService.loginMfa(session(SessionScope.MFA_PENDING),
+                new MfaCodeRequest("123456"), IP))
+                .isInstanceOf(InvalidCredentialsException.class)
+                .hasFieldOrPropertyWithValue("code", "auth.invalidCode");
+        verify(userRepository).incrementFailedLogins(admin.getId());
+        verify(sessionService, never()).create(any());
+    }
+
+    @Test
+    void wrongLoginCodeCountsAsAFailedLogin() {
+        givenMfaSecret();
+        given(totpService.verify("SECRET", "000000")).willReturn(OptionalLong.empty());
+
+        assertThatThrownBy(() -> authService.loginMfa(session(SessionScope.MFA_PENDING),
+                new MfaCodeRequest("000000"), IP))
+                .isInstanceOf(InvalidCredentialsException.class);
+        verify(userRepository).incrementFailedLogins(admin.getId());
+        verify(userRepository, never()).claimTotpStep(any(), anyLong());
+    }
+
+    @Test
+    void lockedAccountCannotFinishMfaAndLosesTheSession() {
+        givenMfaSecret();
+        admin.setLockedUntil(NOW.plusSeconds(60));
+
+        assertThatThrownBy(() -> authService.loginMfa(session(SessionScope.MFA_PENDING),
+                new MfaCodeRequest("123456"), IP))
+                .isInstanceOf(InvalidCredentialsException.class);
+        verify(sessionService).delete("psp:session:old");
+        verify(totpService, never()).verify(any(), any());
+    }
+
+    @Test
+    void loginCodeIsOnlyForTheMfaPendingStep() {
+        assertThatThrownBy(() -> authService.loginMfa(session(SessionScope.MFA_SETUP), new MfaCodeRequest("123456"), IP))
+                .isInstanceOf(ForbiddenException.class);
+    }
+
+    private void givenMfaSecret() {
+        admin.setMfaSecretEnc(new byte[]{9});
+        given(userRepository.findById(admin.getId())).willReturn(Optional.of(admin));
+        given(encryptionService.decrypt(any())).willReturn("SECRET");
     }
 
     private PasswordHistory history(String hash) {

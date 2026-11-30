@@ -5,6 +5,10 @@ import org.springframework.http.HttpStatus;
 public class InvalidCredentialsException extends ApiException {
 
     public InvalidCredentialsException() {
-        super(HttpStatus.UNAUTHORIZED, "auth.invalidCredentials", "Email or password is incorrect");
+        this("auth.invalidCredentials", "Email or password is incorrect");
+    }
+
+    public InvalidCredentialsException(String code, String message) {
+        super(HttpStatus.UNAUTHORIZED, code, message);
     }
 }

@@ -81,6 +81,14 @@ class AuthControllerSecurityTest {
     }
 
     @Test
+    void mfaLoginNeedsTheTokenFromThePasswordStep() throws Exception {
+        mvc.perform(post("/api/auth/login/mfa").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"code":"123456"}"""))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void unknownTokenIs401() throws Exception {
         given(sessionService.find("expired")).willReturn(Optional.empty());
 

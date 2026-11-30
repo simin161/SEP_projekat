@@ -28,4 +28,8 @@ public interface PspUserRepository extends JpaRepository<PspUser, UUID> {
     @Modifying
     @Query("update PspUser u set u.failedLogins = 0, u.lockedUntil = null where u.id = :id")
     void resetFailedLogins(@Param("id") UUID id);
+
+    @Modifying
+    @Query("update PspUser u set u.lastTotpStep = :step where u.id = :id and (u.lastTotpStep is null or u.lastTotpStep < :step)")
+    int claimTotpStep(@Param("id") UUID id, @Param("step") long step);
 }
