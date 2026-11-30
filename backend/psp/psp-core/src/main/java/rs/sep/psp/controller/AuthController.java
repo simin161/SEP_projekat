@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import rs.sep.psp.dto.request.ChangePasswordRequest;
 import rs.sep.psp.dto.request.LoginRequest;
 import rs.sep.psp.dto.response.LoginResponse;
 import rs.sep.psp.dto.response.MeResponse;
@@ -28,6 +29,12 @@ public class AuthController {
     @PostMapping("/login")
     LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         return authService.login(request, clientIpResolver.resolve(httpRequest));
+    }
+
+    @PostMapping("/password")
+    LoginResponse changePassword(@AuthenticationPrincipal CurrentUser currentUser,
+                                 @Valid @RequestBody ChangePasswordRequest request, HttpServletRequest httpRequest) {
+        return authService.changePassword(currentUser, request, clientIpResolver.resolve(httpRequest));
     }
 
     @PostMapping("/logout")

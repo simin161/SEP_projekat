@@ -29,3 +29,38 @@ Authorization: Bearer {{token}}
 ### After logout (expect 401)
 GET {{baseUrl}}/api/auth/me
 Authorization: Bearer {{token}}
+
+### Log in again (temporary password) before changing it
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email": "admin@psp.local", "password": "ChangeMe12345"}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Change password: too short (expect 422 password.tooShort)
+POST {{baseUrl}}/api/auth/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"currentPassword": "ChangeMe12345", "newPassword": "short1"}
+
+### Change password: same as the temporary one (expect 422 password.recentlyUsed)
+POST {{baseUrl}}/api/auth/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"currentPassword": "ChangeMe12345", "newPassword": "ChangeMe12345"}
+
+### Change password: valid (expect 200, new token, next MFA_SETUP)
+POST {{baseUrl}}/api/auth/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"currentPassword": "ChangeMe12345", "newPassword": "AdminPassword2026"}
+
+> {% client.global.set("oldToken", client.global.get("token")); client.global.set("token", response.body.token); %}
+
+### The token from before the change no longer works (expect 401)
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{oldToken}}

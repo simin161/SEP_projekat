@@ -5,5 +5,7 @@ public enum AuditAction {
     LOGIN_SUCCEEDED,
     LOGIN_FAILED,
     ACCOUNT_LOCKED,
-    LOGOUT
+    LOGOUT,
+    PASSWORD_CHANGED,
+    PASSWORD_CHANGE_FAILED
 }
