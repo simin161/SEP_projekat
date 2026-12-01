@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import rs.sep.bank.dto.QrCheckRequestDTO;
-import rs.sep.bank.exception.QrPaymentException;
+import rs.sep.bank.exception.PaymentException;
 import rs.sep.bank.service.QrPaymentService;
 
 import java.util.UUID;
@@ -28,7 +28,7 @@ public class QrPaymentController {
     public ResponseEntity<?> check(@Valid @RequestBody QrCheckRequestDTO request) {
         try {
             return ResponseEntity.ok(qrPaymentService.check(request.qrText()));
-        } catch (QrPaymentException ex) {
+        } catch (PaymentException ex) {
             return ResponseEntity.badRequest()
                     .body(ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage()));
         }
@@ -40,7 +40,7 @@ public class QrPaymentController {
         try {
             UUID customerId = UUID.fromString(jwt.getSubject());
             return ResponseEntity.ok(qrPaymentService.pay(request.qrText(), customerId));
-        } catch (QrPaymentException ex) {
+        } catch (PaymentException ex) {
             return ResponseEntity.badRequest()
                     .body(ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage()));
         }
