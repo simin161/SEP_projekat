@@ -77,3 +77,33 @@ POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 {"email": "parking-admin@example.com", "password": "{{merchantTempPassword}}"}
+
+### All payment methods (4 seeded: CARD, CRYPTO, IPS_QR, PAYPAL)
+GET {{baseUrl}}/api/admin/payment-methods
+Authorization: Bearer {{token}}
+
+### The merchant's methods (all inactive, no provider id until set)
+GET {{baseUrl}}/api/admin/merchants/{{merchantUuid}}/methods
+Authorization: Bearer {{token}}
+
+### Set the bank's MERCHANT_ID for CARD - PARKING-001 is seeded in bank_db.bank_merchant (creates an inactive row the first time)
+PUT {{baseUrl}}/api/admin/merchants/{{merchantUuid}}/methods/CARD/provider
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"providerMerchantId": "PARKING-001"}
+
+### Same for IPS_QR (same acquirer bank, so usually the same id)
+PUT {{baseUrl}}/api/admin/merchants/{{merchantUuid}}/methods/IPS_QR/provider
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"providerMerchantId": "PARKING-001"}
+
+### Unknown method (expect 404 paymentMethod.notFound)
+PUT {{baseUrl}}/api/admin/merchants/{{merchantUuid}}/methods/CASH/provider
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"providerMerchantId": "X"}
+

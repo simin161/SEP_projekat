@@ -15,6 +15,7 @@ import rs.sep.psp.model.enums.Role;
 import rs.sep.psp.security.CurrentUser;
 import rs.sep.psp.security.SessionScope;
 import rs.sep.psp.security.SessionService;
+import rs.sep.psp.service.MerchantMethodService;
 import rs.sep.psp.service.MerchantService;
 import rs.sep.psp.util.ClientIpResolver;
 
@@ -29,6 +30,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -46,6 +48,9 @@ class AdminMerchantControllerTest {
 
     @MockitoBean
     MerchantService merchantService;
+
+    @MockitoBean
+    MerchantMethodService merchantMethodService;
 
     @MockitoBean
     SessionService sessionService;
@@ -116,6 +121,30 @@ class AdminMerchantControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("""
                                 {"status":"DELETED"}"""))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void blankProviderMerchantIdIsA400() throws Exception {
+        givenSession("admin", Role.SUPER_ADMIN, SessionScope.FULL);
+
+        mvc.perform(put("/api/admin/merchants/" + UUID.randomUUID() + "/methods/CARD/provider")
+                        .header("Authorization", "Bearer admin")
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"providerMerchantId":"  "}"""))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(merchantMethodService);
+    }
+
+    @Test
+    void merchantAdminCannotSetProviderIds() throws Exception {
+        givenSession("merchant", Role.MERCHANT_ADMIN, SessionScope.FULL);
+
+        mvc.perform(put("/api/admin/merchants/" + UUID.randomUUID() + "/methods/CARD/provider")
+                        .header("Authorization", "Bearer merchant")
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"providerMerchantId":"BANK-MER-1"}"""))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(merchantMethodService);
     }
 
     private static MerchantResponse merchant() {
