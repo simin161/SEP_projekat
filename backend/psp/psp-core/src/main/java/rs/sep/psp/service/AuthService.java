@@ -20,6 +20,7 @@ import rs.sep.psp.model.PspUser;
 import rs.sep.psp.model.enums.ActorType;
 import rs.sep.psp.model.enums.AuditAction;
 import rs.sep.psp.model.enums.AuditResult;
+import rs.sep.psp.model.enums.MerchantStatus;
 import rs.sep.psp.repository.PasswordHistoryRepository;
 import rs.sep.psp.repository.PspUserRepository;
 import rs.sep.psp.security.CurrentUser;
@@ -80,6 +81,11 @@ public class AuthService {
         if (!passwordMatches) {
             registerFailedAttempt(user.getId(), now, sourceIp, "BAD_PASSWORD");
             throw new InvalidCredentialsException();
+        }
+
+        if (user.getMerchant() != null && user.getMerchant().getStatus() == MerchantStatus.SUSPENDED) {
+            auditFailure(user.getId(), sourceIp, "MERCHANT_SUSPENDED");
+            throw new ForbiddenException("auth.merchantSuspended", "This merchant account is suspended");
         }
 
         userRepository.resetFailedLogins(user.getId());

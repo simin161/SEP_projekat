@@ -1,0 +1,79 @@
+@baseUrl = http://localhost:8082
+
+### Log in as the super admin (use your current password)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email": "admin@psp.local", "password": "AdminPassword2026"}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Second factor: put the current code from the authenticator app (expect next FULL)
+POST {{baseUrl}}/api/auth/login/mfa
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"code": "000000"}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Register a merchant (expect 201 with merchantId, apiSecret and temporaryPassword - shown only here)
+POST {{baseUrl}}/api/admin/merchants
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Parking",
+  "adminEmail": "parking-admin@example.com",
+  "webhookUrl": "http://localhost:8081/api/webhooks/psp",
+  "successUrl": "http://localhost:5173/payment/success",
+  "failedUrl": "http://localhost:5173/payment/failed",
+  "errorUrl": "http://localhost:5173/payment/error"
+}
+
+> {%
+  client.global.set("merchantUuid", response.body.merchant.id);
+  client.global.set("merchantTempPassword", response.body.temporaryPassword);
+%}
+
+### Same admin email again (expect 409 user.emailTaken)
+POST {{baseUrl}}/api/admin/merchants
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Parking 2",
+  "adminEmail": "parking-admin@example.com",
+  "webhookUrl": "http://localhost:8081/api/webhooks/psp",
+  "successUrl": "http://localhost:5173/payment/success",
+  "failedUrl": "http://localhost:5173/payment/failed",
+  "errorUrl": "http://localhost:5173/payment/error"
+}
+
+### List merchants (no apiSecret anywhere)
+GET {{baseUrl}}/api/admin/merchants
+Authorization: Bearer {{token}}
+
+### One merchant
+GET {{baseUrl}}/api/admin/merchants/{{merchantUuid}}
+Authorization: Bearer {{token}}
+
+### Suspend (the merchant admin can no longer log in: 403 auth.merchantSuspended)
+PATCH {{baseUrl}}/api/admin/merchants/{{merchantUuid}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"status": "SUSPENDED"}
+
+### Reactivate
+PATCH {{baseUrl}}/api/admin/merchants/{{merchantUuid}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"status": "ACTIVE"}
+
+### The new merchant admin logs in with the temporary password (expect next PASSWORD_CHANGE)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email": "parking-admin@example.com", "password": "{{merchantTempPassword}}"}

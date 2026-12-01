@@ -11,9 +11,11 @@ import rs.sep.psp.dto.response.MfaSetupResponse;
 import rs.sep.psp.exception.ForbiddenException;
 import rs.sep.psp.exception.InvalidCredentialsException;
 import rs.sep.psp.exception.ValidationException;
+import rs.sep.psp.model.Merchant;
 import rs.sep.psp.model.PasswordHistory;
 import rs.sep.psp.model.PspUser;
 import rs.sep.psp.model.enums.AuditAction;
+import rs.sep.psp.model.enums.MerchantStatus;
 import rs.sep.psp.model.enums.Role;
 import rs.sep.psp.repository.PasswordHistoryRepository;
 import rs.sep.psp.repository.PspUserRepository;
@@ -147,6 +149,19 @@ class AuthServiceTest {
 
         assertThat(authService.login(new LoginRequest("admin@psp.local", "right"), IP).next())
                 .isEqualTo(SessionScope.MFA_PENDING);
+    }
+
+    @Test
+    void suspendedMerchantAdminCannotLogInEvenWithTheRightPassword() {
+        PspUser merchantAdmin = PspUser.builder().email("shop@example.com").passwordHash("hash")
+                .role(Role.MERCHANT_ADMIN).merchant(Merchant.builder().status(MerchantStatus.SUSPENDED).build()).build();
+        given(userRepository.findByEmail("shop@example.com")).willReturn(Optional.of(merchantAdmin));
+        given(passwordEncoder.matches("right", "hash")).willReturn(true);
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("shop@example.com", "right"), IP))
+                .isInstanceOf(ForbiddenException.class)
+                .hasFieldOrPropertyWithValue("code", "auth.merchantSuspended");
+        verify(sessionService, never()).create(any());
     }
 
     @Test
