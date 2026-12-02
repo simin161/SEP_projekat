@@ -24,6 +24,7 @@ class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/mobile/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/psp/payment-forms").permitAll()
                         .requestMatchers("/api/mobile/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))

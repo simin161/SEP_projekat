@@ -4,9 +4,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import rs.sep.bank.model.BankMerchant;
 import rs.sep.bank.model.PaymentForm;
 
 import java.time.Instant;
+import java.util.Optional;
 
 public interface PaymentFormRepository extends JpaRepository<PaymentForm, String> {
     @Modifying
@@ -19,4 +21,9 @@ public interface PaymentFormRepository extends JpaRepository<PaymentForm, String
               AND f.expiresAt > :now
             """)
     int markUsed(@Param("paymentId") String paymentId, @Param("now") Instant now);
+
+    @Query(value = "SELECT nextval('payment_id_seq')", nativeQuery = true)
+    long nextPaymentId();
+
+    Optional<PaymentForm> findByMerchantAndStanAndPspTimestamp(BankMerchant merchant, long stan, Instant pspTimestamp);
 }
