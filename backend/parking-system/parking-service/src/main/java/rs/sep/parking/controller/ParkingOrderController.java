@@ -9,7 +9,11 @@ import org.springframework.web.bind.annotation.*;
 import rs.sep.parking.common.CurrentUser;
 import rs.sep.parking.dto.ParkingOrderRequest;
 import rs.sep.parking.dto.ParkingOrderResponse;
+import rs.sep.parking.dto.PaymentStartResponse;
 import rs.sep.parking.service.ParkingOrderService;
+import rs.sep.parking.service.PaymentService;
+
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/parking-orders")
@@ -17,10 +21,17 @@ import rs.sep.parking.service.ParkingOrderService;
 public class ParkingOrderController {
 
     private final ParkingOrderService parkingOrderService;
+    private final PaymentService paymentService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ParkingOrderResponse create(@RequestBody @Valid ParkingOrderRequest request, @AuthenticationPrincipal Jwt jwt) {
         return parkingOrderService.create(request, CurrentUser.id(jwt));
+    }
+
+    /** "Plati": starts payment at the PSP; the frontend redirects the driver to the returned checkoutUrl. */
+    @PostMapping("/{orderId}/payment")
+    public PaymentStartResponse startPayment(@PathVariable UUID orderId, @AuthenticationPrincipal Jwt jwt) {
+        return paymentService.start(CurrentUser.id(jwt), orderId);
     }
 }

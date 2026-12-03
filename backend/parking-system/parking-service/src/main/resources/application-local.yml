@@ -10,6 +10,9 @@ server:
 sep:
   psp-client:
     base-url: http://localhost:8082
+    merchant-id: ${PSP_MERCHANT_ID:parking-local}
+    api-secret: ${PSP_API_SECRET:local-dev-only-psp-api-secret-0123456789}
+    webhook-secret: ${PSP_WEBHOOK_SECRET:${PSP_API_SECRET:local-dev-only-psp-api-secret-0123456789}}
   jwt:
     secret: ${JWT_SECRET:local-dev-only-jwt-secret-0123456789abcdef}
 

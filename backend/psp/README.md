@@ -99,5 +99,8 @@ Settings that differ per environment are read from environment variables:
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | Redis (only `psp-core`). |
 | `BANK_BASE_URL`, `BANK_API_SECRET` | How `card-qr-plugin` reaches the bank. The bank MERCHANT_ID comes from psp-core with each attempt. |
 | `PAYPAL_BASE_URL` | PayPal API address for `paypal-plugin` (default: the PayPal sandbox). |
+| `PSP_ENCRYPTION_KEY` | AES-256 key (32 bytes, Base64) that encrypts merchant API secrets and MFA secrets in `psp_db` (only `psp-core`). No default: `psp-core` does not start without it. |
+| `PSP_SESSION_TTL` | Dashboard session idle timeout (default `15m`, PCI DSS 8.2.8). |
+| `PSP_SUPER_ADMIN_EMAIL`, `PSP_SUPER_ADMIN_PASSWORD` | First super admin, created at startup only if none exists; the password is temporary and must be changed at first login. |
 
 Every key a module reads is in its `application.yml`.

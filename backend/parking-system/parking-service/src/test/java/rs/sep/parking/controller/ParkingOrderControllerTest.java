@@ -15,11 +15,14 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import rs.sep.parking.config.SecurityConfig;
 import rs.sep.parking.dto.ParkingOrderRequest;
 import rs.sep.parking.dto.ParkingOrderResponse;
+import rs.sep.parking.dto.PaymentStartResponse;
 import rs.sep.parking.exceptions.DuplicateFoundException;
 import rs.sep.parking.exceptions.NotFoundException;
+import rs.sep.parking.exceptions.PspUnavailableException;
 import rs.sep.parking.exceptions.RuleViolationException;
 import rs.sep.parking.model.enums.OrderStatus;
 import rs.sep.parking.service.ParkingOrderService;
+import rs.sep.parking.service.PaymentService;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -42,12 +45,16 @@ class ParkingOrderControllerTest {
     private static final UUID ANA = UUID.randomUUID();
     private static final UUID G1 = UUID.fromString("a0000000-0000-0000-0000-000000000004");
     private static final UUID VEHICLE_ID = UUID.randomUUID();
+    private static final UUID ORDER_ID = UUID.randomUUID();
 
     @Autowired
     MockMvc mvc;
 
     @MockitoBean
     ParkingOrderService parkingOrderService;
+
+    @MockitoBean
+    PaymentService paymentService;
 
     // SecurityConfig turns on the JWT resource server, which needs a decoder bean. jwt() below bypasses it.
     @MockitoBean
@@ -188,6 +195,65 @@ class ParkingOrderControllerTest {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("DURATION_STEP"))
                 .andExpect(jsonPath("$.detail").value("In the zone G1 duration goes in steps of 60 min."));
+    }
+
+    // --- starting payment ---
+
+    @Test
+    void startPaymentNeedsToken() throws Exception {
+        mvc.perform(post("/api/parking-orders/{id}/payment", ORDER_ID))
+                .andExpect(status().isUnauthorized());
+
+        verify(paymentService, never()).start(any(), any());
+    }
+
+    @Test
+    void startPaymentReturnsCheckoutUrlForUserFromToken() throws Exception {
+        given(paymentService.start(ANA, ORDER_ID))
+                .willReturn(new PaymentStartResponse("p-1", "https://psp.test/checkout/p-1"));
+
+        mvc.perform(post("/api/parking-orders/{id}/payment", ORDER_ID).with(signedInAs(ANA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paymentId").value("p-1"))
+                .andExpect(jsonPath("$.checkoutUrl").value("https://psp.test/checkout/p-1"));
+
+        verify(paymentService).start(ANA, ORDER_ID);
+    }
+
+    @Test
+    void startPaymentForUnknownOrForeignOrderIs404() throws Exception {
+        given(paymentService.start(any(), any())).willThrow(new NotFoundException("Order"));
+
+        mvc.perform(post("/api/parking-orders/{id}/payment", ORDER_ID).with(signedInAs(ANA)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Order not found"));
+    }
+
+    @Test
+    void startPaymentForOrderNotPendingIs409() throws Exception {
+        given(paymentService.start(any(), any())).willThrow(new DuplicateFoundException("Order is not waiting for payment."));
+
+        mvc.perform(post("/api/parking-orders/{id}/payment", ORDER_ID).with(signedInAs(ANA)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Order is not waiting for payment."));
+    }
+
+    @Test
+    void pspOutageIs503WithGenericMessage() throws Exception {
+        given(paymentService.start(any(), any())).willThrow(new PspUnavailableException("PSP answered 502"));
+
+        mvc.perform(post("/api/parking-orders/{id}/payment", ORDER_ID).with(signedInAs(ANA)))
+                .andExpect(status().isServiceUnavailable())
+                // the PSP's own error text is not passed to the driver
+                .andExpect(jsonPath("$.detail").value("Payment service is temporarily unavailable. Please try again."));
+    }
+
+    @Test
+    void malformedOrderIdIs400() throws Exception {
+        mvc.perform(post("/api/parking-orders/{id}/payment", "not-a-uuid").with(signedInAs(ANA)))
+                .andExpect(status().isBadRequest());
+
+        verify(paymentService, never()).start(any(), any());
     }
 
     // --- helpers ---

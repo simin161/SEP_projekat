@@ -74,3 +74,9 @@ sep:
     registry-group-prefix: psp-registry-
   fx:
     api-url: ${FX_API_URL:}
+  security:
+    encryption-key: ${PSP_ENCRYPTION_KEY:}
+    session-ttl: ${PSP_SESSION_TTL:15m}
+    super-admin:
+      email: ${PSP_SUPER_ADMIN_EMAIL:}
+      password: ${PSP_SUPER_ADMIN_PASSWORD:}
