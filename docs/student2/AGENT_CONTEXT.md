@@ -1,7 +1,7 @@
 # Kontekst za AI asistenta — Student 2 (SEP 2026/27)
 
 > Ovaj fajl je za AI agenta u IDE-u. Na početku sesije: „Pročitaj `docs/student2/AGENT_CONTEXT.md` i drži se pravila iz sekcije 1.“
-> Stanje: 3. decembar 2026, grana `feature/card-payment`.
+> Stanje: 3. decembar 2026, grana `feature/card-payment`. Grana sadrži i `feature/psp-dashboard` (student 1), koji **još nije u `master`-u**.
 
 ---
 
@@ -23,6 +23,8 @@ Ja (student 2) pišem kod **sam**. Cilj mi je da duboko naučim **Kafku** i **ob
 - ne loguj i ne čuvaj PAN ni CVV, ni u primerima.
 
 Commit-ovi: mali (jedna celina po commit-u), stil `add: ...` / `fix: ...` / `test: ...`, malim slovima, engleski.
+
+**Pažnja pri spajanju:** `feature/card-payment` sadrži tarin nedovršen dashboard. Ne spajati `feature/card-payment` u `master` dok tara ne spoji `feature/psp-dashboard` (ili dok se ne dogovorimo), inače njen rad ulazi u `master` pre nje.
 
 ---
 
@@ -84,7 +86,10 @@ Zajedno: PCI DSS (zahtevi 3, 4, 7, 8, 10), visoka dostupnost, skaliranje PSP-a.
 1. Spec. 4.d traži **jedan pokušaj po formi**, a `complete()` kod nedovoljno sredstava ostavlja formu `NEW`. Tražen je `fail(form, account, card, reason)` (FAILED transakcija + forma USED + callback), koji zovem i kad odbijem karticu.
 2. `returnUrl` u zahtevu za formu, da banka posle plaćanja vrati kupca na PSP `/checkout/return`.
 
-**Otvoreno sa ostalima:** ko pravi univerzalni tok u `psp-core` (`POST /api/v1/payments`, checkout, Kafka consumer, outbox → webhook). Ako niko — ja. Sa simin161: ugovor webhook-a (`payment.succeeded/failed/expired`, `refund.succeeded`, HMAC + `eventId`).
+**Otvoreno sa ostalima:**
+- ko pravi univerzalni tok u `psp-core` (`POST /api/v1/payments`, checkout, Kafka consumer, outbox → webhook). Ako niko — ja;
+- sa simin161: ugovor webhook-a (`payment.succeeded/failed/expired`, `refund.succeeded`, HMAC + `eventId`);
+- sa tarom: kada spaja `feature/psp-dashboard` u `master`; ko pravi **aktivaciju metode za klijenta** (`merchant_method.active` je podrazumevano `false`, a endpoint za uključivanje ne postoji — bez toga checkout nema šta da ponudi); klijentski portal (`/api/merchant/**`) i pravilo „uvek bar jedna aktivna metoda“.
 
 ---
 
@@ -109,6 +114,22 @@ Zajedno: PCI DSS (zahtevi 3, 4, 7, 8, 10), visoka dostupnost, skaliranje PSP-a.
 - DTO: `InitiateAttemptRequest` (attemptId, method, amount, currency, **bankMerchantId** — stiže od PSP-a iz `merchant_method.provider_merchant_id`), `InitiateAttemptResponse` (REDIRECT / SHOW_QR).
 - `BankClient` + `RestBankClient` (`createForm` bez HMAC-a; `status` baca jer endpoint još ne postoji).
 - Nema kontrolera, servisa ni Kafke — to radim ja. `SecurityConfig` plug-ina je još sve `denyAll`.
+
+**PSP core — dashboard (student 1, grana `feature/psp-dashboard`, spojena u moju granu):**
+
+Gotovo (samo backend, REST; nema UI-ja):
+- šema `V1__dashboard_schema.sql` (`merchant`, `psp_user`, `password_history`, `plugin`, `payment_method`, `merchant_method`, `audit_log` — samo INSERT), seed `V2` (plug-inovi `card-qr`/`paypal`/`crypto` i metode `CARD`, `IPS_QR`, `PAYPAL`, `CRYPTO`);
+- `/api/auth/*`: login (sesije u Redis-u, zaključavanje posle neuspelih pokušaja), obavezna promena lozinke (politika + istorija), TOTP MFA (setup, confirm, login sa zaštitom od replay-a), logout, `/me`; super admin se pravi iz `sep.security.super-admin.*`;
+- `/api/admin/merchants` (samo SUPER_ADMIN): registracija klijenta → vraća `merchantId`, **`apiSecret`** (čuva se šifrovan u `api_secret_enc`, `EncryptionService` AES-GCM), email admina i privremenu lozinku; lista, detalj, `PATCH /{id}/status` (ACTIVE/SUSPENDED); `GET /{id}/methods`; `PUT /{id}/methods/{code}/provider` → **`provider_merchant_id`** (MERCHANT_ID kod banke, npr. `PARKING-001` za CARD);
+- `/api/admin/payment-methods`: lista metoda;
+- `AuditService` (PCI DSS 10), `ClientIpResolver`, `TokenGenerator`, `PasswordPolicy`, `TotpService`, testovi; primeri poziva u `src/test/resources/http/*.http`.
+
+Nedostaje (tarin deo, bitno za mene):
+- uključivanje/isključivanje metode za klijenta (`merchant_method.active`), klijentski portal `/api/merchant/**` (nema kontrolera), pravilo „bar jedna aktivna metoda“;
+- registracija plug-ina bez restarta (tema `psp.registry-events` je samo u konfiguraciji);
+- UI dashboard-a.
+
+Šta koristim iz toga u fazi C: `Merchant` (`merchantId`, `apiSecretEnc`, `webhookUrl`, `success/failed/errorUrl`, `rateLimitPerMin`, `status`), `MerchantMethod` (`active`, `providerMerchantId` → `InitiateAttemptRequest.bankMerchantId`), `Plugin.baseUrl` (adresa plug-ina), `EncryptionService`, `AuditService`, `GlobalExceptionHandler` / `ApiException`. `SecurityConfig` je sesijski (`SessionAuthFilter`) i za `/api/v1/**` je `denyAll` — klijentski API traži poseban filter (HMAC), ne sesiju.
 
 ---
 
@@ -154,11 +175,11 @@ Oznake: 🎓 = pišem sam (ti mentorišeš), 🧰 = šablonski, možeš da napi�
 Model: `SEP_model_podataka.drawio` strana 2 (`payment`, `payment_attempt`, `idempotency_key`, `outbox_event`, `processed_event`, `payment_event`, `payment_attempt_event`, `webhook_delivery`).
 - C1 🧰 migracija `V3__payments.sql`, entiteti, repozitorijumi.
 - C2 🎓 `POST /api/v1/payments`: HMAC klijenta (`merchant.api_secret_enc` + postojeći `EncryptionService`), Idempotency-Key (isti ključ + isto telo → isti odgovor; isti ključ + drugo telo → 422), `UNIQUE(merchant_id, merchant_order_id)`.
-- C3 🧰 checkout stranica (lista aktivnih `merchant_method`), 🎓 izbor metode → `payment_attempt` → poziv plug-ina.
+- C3 🧰 checkout stranica (lista aktivnih `merchant_method`; dok tara ne napravi uključivanje metode, za demo se `active` postavlja ručno u bazi ili seed-om), 🎓 izbor metode → `payment_attempt` → poziv plug-ina na `plugin.base_url` sa `bankMerchantId = provider_merchant_id`.
 - C4 🎓 `@KafkaListener` na `psp.attempt-results` (grupa `psp-core-attempts`, manual ack): idempotentno preko `processed_event`, uslovni UPDATE + `payment_event` + `outbox_event` u **istoj** transakciji, ack tek posle commit-a.
 - C5 🎓 outbox dispatcher → webhook parkingu (HMAC, `eventId`), retry sa eksponencijalnim backoff-om, `webhook_delivery`.
 - C6 🎓 reconciler + isticanje plaćanja (`payment.expired`).
-- C7 🧰 demo: klijent „parking“ u PSP-u (`provider_merchant_id = PARKING-001` za CARD) → ceo tok end-to-end.
+- C7 🧰 demo: klijent „parking“ preko postojećeg admin API-ja (`POST /api/admin/merchants`, pa `PUT /api/admin/merchants/{id}/methods/CARD/provider` sa `PARKING-001`; primeri u `admin-merchants.http`), `apiSecret` i `merchantId` u `sep.psp-client.*` parkinga → ceo tok end-to-end.
 
 ### Faza D — KO: produženje i obaveštenja (`parking-service`)
 
