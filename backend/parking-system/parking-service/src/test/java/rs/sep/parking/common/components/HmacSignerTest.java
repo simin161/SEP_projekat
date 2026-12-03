@@ -52,6 +52,43 @@ class HmacSignerTest {
                 .isNotEqualTo(sign(BODY));
     }
 
+    // --- matches: checking a signature someone else made ---
+
+    @Test
+    void matchesAcceptsTheIndependentVector() {
+        assertThat(signer.matches("0g2gfjiH0RnKNxWbSkMISrxKx0zdAgWb1H/5Eqir0gI=",
+                "test-secret", "POST", "/api/v1/payments", 1764000000L, "nonce-1", BODY)).isTrue();
+    }
+
+    @Test
+    void matchesRejectsOneChangedCharacter() {
+        assertThat(signer.matches("1g2gfjiH0RnKNxWbSkMISrxKx0zdAgWb1H/5Eqir0gI=",
+                "test-secret", "POST", "/api/v1/payments", 1764000000L, "nonce-1", BODY)).isFalse();
+    }
+
+    @Test
+    void matchesRejectsTamperedBody() {
+        byte[] tampered = "{\"merchantOrderId\":\"o-2\"}".getBytes(StandardCharsets.UTF_8);
+
+        assertThat(signer.matches(sign(BODY), "test-secret", "POST", "/api/v1/payments", 1764000000L, "nonce-1", tampered))
+                .isFalse();
+    }
+
+    @Test
+    void matchesRejectsSignatureMadeWithAnotherSecret() {
+        String forged = signer.sign("attacker-secret", "POST", "/api/v1/payments", 1764000000L, "nonce-1", BODY);
+
+        assertThat(signer.matches(forged, "test-secret", "POST", "/api/v1/payments", 1764000000L, "nonce-1", BODY))
+                .isFalse();
+    }
+
+    @Test
+    void matchesRejectsMissingSignatureOrUnconfiguredSecret() {
+        assertThat(signer.matches(null, "test-secret", "POST", "/api/v1/payments", 1764000000L, "nonce-1", BODY)).isFalse();
+        assertThat(signer.matches(sign(BODY), "", "POST", "/api/v1/payments", 1764000000L, "nonce-1", BODY)).isFalse();
+        assertThat(signer.matches(sign(BODY), null, "POST", "/api/v1/payments", 1764000000L, "nonce-1", BODY)).isFalse();
+    }
+
     private String sign(byte[] body) {
         return signer.sign("test-secret", "POST", "/api/v1/payments", 1764000000L, "nonce-1", body);
     }

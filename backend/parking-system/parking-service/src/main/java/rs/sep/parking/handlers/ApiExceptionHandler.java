@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import rs.sep.parking.exceptions.DuplicateFoundException;
 import rs.sep.parking.exceptions.InvalidSearchException;
+import rs.sep.parking.exceptions.InvalidWebhookPayloadException;
+import rs.sep.parking.exceptions.InvalidWebhookSignatureException;
 import rs.sep.parking.exceptions.NotFoundException;
 import rs.sep.parking.exceptions.PspUnavailableException;
 import rs.sep.parking.exceptions.RuleViolationException;
@@ -64,6 +66,19 @@ public class ApiExceptionHandler {
                 e.getCause() == null ? "" : " (" + e.getCause().getClass().getSimpleName() + ")");
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
                 "Payment service is temporarily unavailable. Please try again.");
+    }
+
+    /** One generic answer whatever failed; the specific reason goes to the log only. */
+    @ExceptionHandler(InvalidWebhookSignatureException.class)
+    ProblemDetail invalidWebhookSignature(InvalidWebhookSignatureException e) {
+        log.warn("Rejected webhook: {}", e.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Invalid webhook signature.");
+    }
+
+    @ExceptionHandler(InvalidWebhookPayloadException.class)
+    ProblemDetail invalidWebhookPayload(InvalidWebhookPayloadException e) {
+        log.warn("Rejected webhook payload: {}", e.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
     record FieldViolation(String field, String message) {

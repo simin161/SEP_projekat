@@ -34,6 +34,15 @@ public class HmacSigner {
         }
     }
 
+    public boolean matches(String expected, String secret, String method, String path, long timestamp, String nonce,
+                           byte[] body) {
+        if (expected == null || secret == null || secret.isEmpty()) {
+            return false;
+        }
+        byte[] actual = sign(secret, method, path, timestamp, nonce, body).getBytes(StandardCharsets.UTF_8);
+        return MessageDigest.isEqual(actual, expected.getBytes(StandardCharsets.UTF_8));
+    }
+
     private static String sha256Hex(byte[] body) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(body));
