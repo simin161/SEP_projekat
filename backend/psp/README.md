@@ -97,7 +97,7 @@ Settings that differ per environment are read from environment variables:
 | `SSL_CLIENT_AUTH` | `need` turns on mTLS (both sides show a certificate) for service-to-service calls. |
 | `KAFKA_BOOTSTRAP_SERVERS` | Kafka address. |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | Redis (only `psp-core`). |
-| `BANK_BASE_URL`, `BANK_MERCHANT_ID`, `BANK_API_SECRET` | How `card-qr-plugin` reaches the bank. |
+| `BANK_BASE_URL`, `BANK_API_SECRET` | How `card-qr-plugin` reaches the bank. The bank MERCHANT_ID comes from psp-core with each attempt. |
 | `PAYPAL_BASE_URL` | PayPal API address for `paypal-plugin` (default: the PayPal sandbox). |
 
 Every key a module reads is in its `application.yml`.

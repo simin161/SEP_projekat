@@ -1,0 +1,13 @@
+package rs.sep.plugin.card.bank;
+
+import java.time.Instant;
+
+/** Pozivi plug-ina prema banci. Iza interfejsa da bi u testovima mogao da se zameni. */
+public interface BankClient {
+
+    /** Korak 3: banka pravi formu i vraca PAYMENT_ID i PAYMENT_URL (ili QR). */
+    BankCreateFormResponse createForm(BankCreateFormRequest request);
+
+    /** Status kad callback ne stigne: po MERCHANT_ID + STAN + PSP_TIMESTAMP. */
+    BankPaymentResult status(String merchantId, long stan, Instant pspTimestamp);
+}
