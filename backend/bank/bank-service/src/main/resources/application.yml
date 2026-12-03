@@ -53,6 +53,7 @@ logging:
 sep:
   psp:
     callback-url: ${PSP_CALLBACK_URL:https://localhost:8083}
+    hmac-secret: ${PSP_HMAC_SECRET}
   card:
     public-url: ${BANK_PUBLIC_URL:https://localhost:8086}
     link-secret: ${CARD_LINK_SECRET}
