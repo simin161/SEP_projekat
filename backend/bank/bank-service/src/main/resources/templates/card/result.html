@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{card/fragments :: head('Payment result')}"></head>
+<body>
+<main>
+    <div class="bank">SEP Bank</div>
+    <h1 th:if="${result.status() == 'SUCCEEDED'}" class="status-ok">Payment successful</h1>
+    <h1 th:unless="${result.status() == 'SUCCEEDED'}" class="status-failed">Payment failed</h1>
+    <div class="muted">Payment <span th:text="${form.paymentId()}">100000</span></div>
+
+    <div class="summary">
+        <div>
+            <div class="muted">Pay to</div>
+            <div th:text="${form.merchantName()}">PARKING SERVIS DOO</div>
+        </div>
+        <div class="amount">
+            <span th:text="${#numbers.formatDecimal(form.amount(), 1, 'POINT', 2, 'COMMA')}">350,00</span>
+            <span th:text="${form.currency()}">RSD</span>
+        </div>
+    </div>
+
+    <p class="notice" th:text="${result.message()}">Payment successful</p>
+    <!-- TODO(student 2): kad banka dobije returnUrl od PSP-a, ovde ide redirect nazad na PSP. -->
+</main>
+</body>
+</html>

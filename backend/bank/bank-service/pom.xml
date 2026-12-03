@@ -21,6 +21,12 @@
             <artifactId>spring-boot-starter-restclient</artifactId>
         </dependency>
 
+        <!-- Stranica za unos kartice (server-side HTML) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
         <!-- IPS QR: text -> QR picture -->
         <dependency>
             <groupId>com.google.zxing</groupId>

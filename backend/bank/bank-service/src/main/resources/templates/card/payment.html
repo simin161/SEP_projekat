@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{card/fragments :: head('Card payment')}"></head>
+<body>
+<main>
+    <div class="bank">SEP Bank</div>
+    <h1>Card payment</h1>
+    <div class="muted">Payment <span th:text="${form.paymentId()}">100000</span></div>
+
+    <div class="summary">
+        <div>
+            <div class="muted">Pay to</div>
+            <div th:text="${form.merchantName()}">PARKING SERVIS DOO</div>
+        </div>
+        <div class="amount">
+            <span th:text="${#numbers.formatDecimal(form.amount(), 1, 'POINT', 2, 'COMMA')}">350,00</span>
+            <span th:text="${form.currency()}">RSD</span>
+        </div>
+    </div>
+
+    <div th:if="${!form.payable()}" class="notice">
+        <span th:if="${form.state().name() == 'USED'}">This payment link has already been used.</span>
+        <span th:if="${form.state().name() == 'EXPIRED'}">This payment link has expired.</span>
+    </div>
+
+    <form th:if="${form.payable()}" method="post" th:object="${payment}" novalidate
+          th:action="@{/pay/card/{id}(id=${form.paymentId()}, t=${token})}" id="card-form">
+        <div th:replace="~{card/fragments :: brands}"></div>
+
+        <label for="holderName">Cardholder name</label>
+        <input id="holderName" th:field="*{holderName}" autocomplete="cc-name" maxlength="100"
+               th:classappend="${#fields.hasErrors('holderName')} ? 'invalid'" required>
+        <div class="field-error" th:if="${#fields.hasErrors('holderName')}" th:errors="*{holderName}"></div>
+
+        <label for="pan">Card number</label>
+        <input id="pan" th:field="*{pan}" inputmode="numeric" autocomplete="cc-number" maxlength="23"
+               placeholder="0000 0000 0000 0000"
+               th:classappend="${#fields.hasErrors('pan')} ? 'invalid'" required>
+        <div class="field-error" th:if="${#fields.hasErrors('pan')}" th:errors="*{pan}"></div>
+
+        <div class="row">
+            <div>
+                <label for="expiry">Expiry date</label>
+                <input id="expiry" th:field="*{expiry}" inputmode="numeric" autocomplete="cc-exp" maxlength="5"
+                       placeholder="MM/YY"
+                       th:classappend="${#fields.hasErrors('expiry')} ? 'invalid'" required>
+                <div class="field-error" th:if="${#fields.hasErrors('expiry')}" th:errors="*{expiry}"></div>
+            </div>
+            <div>
+                <label for="securityCode">Security code</label>
+                <input id="securityCode" th:field="*{securityCode}" type="password" inputmode="numeric"
+                       autocomplete="cc-csc" maxlength="4" placeholder="CVV"
+                       th:classappend="${#fields.hasErrors('securityCode')} ? 'invalid'" required>
+                <div class="field-error" th:if="${#fields.hasErrors('securityCode')}"
+                     th:errors="*{securityCode}"></div>
+            </div>
+        </div>
+
+        <button type="submit" id="pay-button">
+            Pay <span th:text="${#numbers.formatDecimal(form.amount(), 1, 'POINT', 2, 'COMMA')} + ' ' + ${form.currency()}">350,00 RSD</span>
+        </button>
+        <p class="muted footer">
+            One payment attempt per link. Link valid for
+            <span id="countdown" th:attr="data-expires=${form.expiresAt().toEpochMilli()}">15:00</span>.
+        </p>
+    </form>
+</main>
+
+<script th:if="${form.payable()}">
+    // Samo za udobnost korisnika (razmaci u broju, kosa crta u datumu, odbrojavanje).
+    // Sve provere se ponavljaju na serveru.
+    (function () {
+        const pan = document.getElementById('pan');
+        const expiry = document.getElementById('expiry');
+        const form = document.getElementById('card-form');
+        const button = document.getElementById('pay-button');
+        const countdown = document.getElementById('countdown');
+
+        pan.addEventListener('input', () => {
+            const digits = pan.value.replace(/\D/g, '').slice(0, 19);
+            pan.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+        });
+        expiry.addEventListener('input', () => {
+            const digits = expiry.value.replace(/\D/g, '').slice(0, 4);
+            expiry.value = digits.length > 2 ? digits.slice(0, 2) + '/' + digits.slice(2) : digits;
+        });
+        form.addEventListener('submit', () => { button.disabled = true; });
+
+        const expiresAt = Number(countdown.dataset.expires);
+        function tick() {
+            const left = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+            countdown.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+            if (left === 0) { button.disabled = true; return; }
+            setTimeout(tick, 1000);
+        }
+        tick();
+    })();
+</script>
+</body>
+</html>
