@@ -10,6 +10,13 @@ server:
   ssl:
     enabled: false
 
+sep:
+  security:
+    encryption-key: ${PSP_ENCRYPTION_KEY:CgyrVEyMMSMcdXf/1T1eBQiggvXXFbbsZpcRWrtA1c0=}
+    super-admin:
+      email: ${PSP_SUPER_ADMIN_EMAIL:admin@psp.local}
+      password: ${PSP_SUPER_ADMIN_PASSWORD:ChangeMe12345}
+
 logging:
   structured:
     format:
