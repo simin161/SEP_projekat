@@ -1,7 +1,9 @@
 package rs.sep.bank.form;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rs.sep.bank.card.CardFormHandler;
 import rs.sep.bank.dto.CreatePaymentFormRequestDTO;
 import rs.sep.bank.dto.PaymentFormResponseDTO;
 import rs.sep.bank.exception.PaymentException;
@@ -13,13 +15,10 @@ import rs.sep.bank.repository.PaymentFormRepository;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class PaymentFormService {
 
     private static final Duration FORM_TTL = Duration.ofMinutes(15);
@@ -27,18 +26,8 @@ public class PaymentFormService {
     private final BankMerchantRepository merchantRepository;
     private final PaymentFormRepository paymentFormRepository;
     private final Clock clock;
-    private final Map<PaymentMethod, PaymentFormHandler> handlers;
-
-    public PaymentFormService(BankMerchantRepository merchantRepository,
-                              PaymentFormRepository paymentFormRepository,
-                              Clock clock,
-                              List<PaymentFormHandler> handlerList) {
-        this.merchantRepository = merchantRepository;
-        this.paymentFormRepository = paymentFormRepository;
-        this.clock = clock;
-        this.handlers = handlerList.stream()
-                .collect(Collectors.toMap(PaymentFormHandler::method, Function.identity()));
-    }
+    private final QrFormHandler qrFormHandler;
+    private final CardFormHandler cardFormHandler;
 
     @Transactional
     public PaymentFormResponseDTO create(CreatePaymentFormRequestDTO request) {
@@ -46,15 +35,10 @@ public class PaymentFormService {
                 .filter(BankMerchant::isActive)
                 .orElseThrow(() -> new PaymentException("Unknown or inactive merchant"));
 
-        PaymentFormHandler handler = handlers.get(request.method());
-        if (handler == null) {
-            throw new PaymentException("Payment method not supported: " + request.method());
-        }
-
         Optional<PaymentForm> existing = paymentFormRepository
                 .findByMerchantAndStanAndPspTimestamp(merchant, request.stan(), request.pspTimestamp());
         if (existing.isPresent()) {
-            return handler.buildResponse(existing.get());
+            return buildResponse(existing.get());
         }
 
         PaymentForm form = PaymentForm.builder()
@@ -66,8 +50,19 @@ public class PaymentFormService {
                 .amount(request.amount())
                 .currency(request.currency())
                 .expiresAt(clock.instant().plus(FORM_TTL))
+                .returnUrl(request.returnUrl())
                 .build();
 
-        return handler.buildResponse(paymentFormRepository.save(form));
+        return buildResponse(paymentFormRepository.save(form));
+    }
+
+    private PaymentFormResponseDTO buildResponse(PaymentForm form) {
+        if (form.getMethod() == PaymentMethod.IPS_QR) {
+            return qrFormHandler.buildResponse(form);
+        }
+        if (form.getMethod() == PaymentMethod.CARD) {
+            return cardFormHandler.buildResponse(form);
+        }
+        throw new PaymentException("Payment method not supported: " + form.getMethod());
     }
 }
