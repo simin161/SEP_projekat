@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title th:text="${title}">Bank payment</title>
+    <style>
+        :root {
+            --bg: #f3f5f8; --card: #ffffff; --text: #1d2430; --muted: #5d6878;
+            --border: #d5dbe3; --accent: #1f4e8c; --accent-hover: #173d6e;
+            --error: #b3261e; --ok: #1e7b3a;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: var(--bg); color: var(--text);
+            font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+        main {
+            width: 100%; max-width: 440px; margin: 24px; padding: 28px;
+            background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+        }
+        .bank { font-weight: 600; color: var(--accent); letter-spacing: .02em; margin-bottom: 20px; }
+        h1 { font-size: 20px; margin: 0 0 4px; }
+        .muted { color: var(--muted); font-size: 13px; }
+        .summary {
+            display: flex; justify-content: space-between; align-items: baseline;
+            padding: 14px 0; margin: 16px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+        }
+        .amount { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .brands { display: flex; gap: 8px; margin-bottom: 16px; }
+        .brand {
+            display: inline-flex; align-items: center; justify-content: center;
+            height: 28px; min-width: 46px; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px;
+            font-size: 12px; font-weight: 700;
+        }
+        .brand.visa { color: #1a1f71; font-style: italic; }
+        label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+        input {
+            width: 100%; padding: 10px 12px; font: inherit; color: var(--text);
+            border: 1px solid var(--border); border-radius: 6px;
+        }
+        input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+        input.invalid { border-color: var(--error); }
+        .row { display: flex; gap: 12px; }
+        .row > div { flex: 1; }
+        .field-error { color: var(--error); font-size: 12px; margin-top: 4px; }
+        button {
+            width: 100%; margin-top: 20px; padding: 12px; border: 0; border-radius: 6px;
+            background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+        }
+        button:hover { background: var(--accent-hover); }
+        button:disabled { opacity: .6; cursor: default; }
+        .notice { padding: 12px; border-radius: 6px; background: var(--bg); }
+        .status-ok { color: var(--ok); }
+        .status-failed { color: var(--error); }
+        .footer { margin-top: 18px; text-align: center; }
+    </style>
+</head>
+<body>
+<div th:fragment="brands" class="brands" aria-label="Accepted cards">
+    <span class="brand visa">VISA</span>
+    <span class="brand" aria-label="Mastercard">
+        <svg width="34" height="20" viewBox="0 0 34 20" aria-hidden="true">
+            <circle cx="12" cy="10" r="9" fill="#eb001b"/>
+            <circle cx="22" cy="10" r="9" fill="#f79e1b" fill-opacity=".85"/>
+        </svg>
+    </span>
+    <span class="brand" style="color:#0e4c96">DinaCard</span>
+</div>
+</body>
+</html>

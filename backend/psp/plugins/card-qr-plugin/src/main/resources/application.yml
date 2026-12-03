@@ -61,5 +61,5 @@ sep:
     attempt-results-topic: psp.attempt-results
   bank:
     base-url: ${BANK_BASE_URL:https://localhost:8086}
-    merchant-id: ${BANK_MERCHANT_ID:}
+    # MERCHANT_ID kod banke stize od PSP-a uz svaki pokusaj (merchant_method.provider_merchant_id).
     api-secret: ${BANK_API_SECRET:}
