@@ -10,6 +10,15 @@ server:
 sep:
   psp:
     callback-url: http://localhost:8083
+  card:
+    public-url: http://localhost:8086
+    # Samo za lokalni razvoj. Na pravom okruzenju kljucevi dolaze iz env promenljivih.
+    link-secret: ${CARD_LINK_SECRET:HUJVHu4DJmXq3GPZTN45Y51Ziyhx+wleU9H68fn9pUe/cXPU}
+    keys:
+      pan-encryption: ${CARD_PAN_ENCRYPTION_KEY:fetwKDMd4W9+f8M5qUumKtwmuDUaHDgFyOLFpiBLpwE=}
+      pan-hash: ${CARD_PAN_HASH_KEY:PaMNUthroptZW30UGHCd7cjzeugv/WL6kX0Xcgtc3Wc=}
+      cvv: ${CARD_CVV_KEY:maqOO3mPApLISXSqxGrG03K/ZYAAOYC8BQwK8+6H/tY=}
+    demo-cards: true
   jwt:
     secret: ${JWT_SECRET:local-dev-only-bank-jwt-secret-0123456789}
 

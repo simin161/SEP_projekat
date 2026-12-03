@@ -53,6 +53,14 @@ logging:
 sep:
   psp:
     callback-url: ${PSP_CALLBACK_URL:https://localhost:8083}
+  card:
+    public-url: ${BANK_PUBLIC_URL:https://localhost:8086}
+    link-secret: ${CARD_LINK_SECRET}
+    keys:
+      pan-encryption: ${CARD_PAN_ENCRYPTION_KEY}
+      pan-hash: ${CARD_PAN_HASH_KEY}
+      cvv: ${CARD_CVV_KEY}
+    demo-cards: false
   jwt:
     secret: ${JWT_SECRET}
     ttl: ${JWT_TTL:PT30M}
