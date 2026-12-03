@@ -69,6 +69,9 @@ public class PaymentForm {
     @Column(columnDefinition = "text")
     private String qrPayload;
 
+    @Column(length = 2048)
+    private String returnUrl;
+
     @Column(nullable = false)
     private Instant expiresAt;
 
