@@ -91,6 +91,7 @@ class ZoneServiceTest {
             assertThat(zone.code()).isEqualTo("Z1");
             assertThat(zone.currency()).isEqualTo("RSD");
             assertThat(zone.rule().minParkingMinutes()).isEqualTo(15);
+            assertThat(zone.rule().maxParkingMinutes()).isEqualTo(60);
             assertThat(zone.rule().extensionsAllowed()).isFalse();
             assertThat(zone.tariffs()).singleElement()
                     .satisfies(t -> assertThat(t.pricePerHour()).isEqualByComparingTo("120.00"));
