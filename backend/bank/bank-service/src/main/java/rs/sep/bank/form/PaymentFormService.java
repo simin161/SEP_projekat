@@ -9,6 +9,7 @@ import rs.sep.bank.dto.PaymentCallbackDTO;
 import rs.sep.bank.dto.PaymentFormResponseDTO;
 import rs.sep.bank.dto.PaymentStatusRequestDTO;
 import rs.sep.bank.exception.PaymentException;
+import rs.sep.bank.fx.ExchangeRateClient;
 import rs.sep.bank.model.BankMerchant;
 import rs.sep.bank.model.BankTransaction;
 import rs.sep.bank.model.PaymentForm;
@@ -17,6 +18,8 @@ import rs.sep.bank.repository.BankMerchantRepository;
 import rs.sep.bank.repository.BankTransactionRepository;
 import rs.sep.bank.repository.PaymentFormRepository;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -34,6 +37,7 @@ public class PaymentFormService {
     private final Clock clock;
     private final QrFormHandler qrFormHandler;
     private final CardFormHandler cardFormHandler;
+    private final ExchangeRateClient exchangeRateClient;
 
     @Transactional
     public PaymentFormResponseDTO create(CreatePaymentFormRequestDTO request) {
@@ -47,14 +51,31 @@ public class PaymentFormService {
             return buildResponse(existing.get());
         }
 
+        BigDecimal amount = request.amount();
+        String currency = request.currency();
+        BigDecimal originalAmount = null;
+        String originalCurrency = null;
+        BigDecimal fxRate = null;
+
+        if (request.method() == PaymentMethod.IPS_QR && !"RSD".equalsIgnoreCase(request.currency())) {
+            fxRate = exchangeRateClient.rateToRsd(request.currency());
+            originalAmount = request.amount();
+            originalCurrency = request.currency();
+            amount = request.amount().multiply(fxRate).setScale(2, RoundingMode.HALF_UP);
+            currency = "RSD";
+        }
+
         PaymentForm form = PaymentForm.builder()
                 .paymentId(String.valueOf(paymentFormRepository.nextPaymentId()))
                 .merchant(merchant)
                 .method(request.method())
                 .stan(request.stan())
                 .pspTimestamp(request.pspTimestamp())
-                .amount(request.amount())
-                .currency(request.currency())
+                .amount(amount)
+                .currency(currency)
+                .originalAmount(originalAmount)
+                .originalCurrency(originalCurrency)
+                .fxRate(fxRate)
                 .expiresAt(clock.instant().plus(FORM_TTL))
                 .returnUrl(request.returnUrl())
                 .build();
