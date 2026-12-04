@@ -9,6 +9,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import rs.sep.parking.client.PspClient;
+import rs.sep.parking.common.constants.StatusReasons;
 import rs.sep.parking.dto.PaymentStartResponse;
 import rs.sep.parking.dto.psp.CreatePaymentRequest;
 import rs.sep.parking.dto.psp.CreatePaymentResponse;
@@ -18,10 +19,13 @@ import rs.sep.parking.exceptions.PspUnavailableException;
 import rs.sep.parking.model.ParkingOrder;
 import rs.sep.parking.model.enums.OrderStatus;
 import rs.sep.parking.model.enums.OrderType;
+import rs.sep.parking.model.enums.StatusEntityType;
 import rs.sep.parking.repositories.ParkingOrderRepository;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -41,6 +45,8 @@ class PaymentServiceTest {
     private static final UUID ANA = UUID.randomUUID();
     private static final UUID ORDER_ID = UUID.randomUUID();
     private static final Instant CREATED_AT = Instant.parse("2026-11-24T19:30:00Z");
+    private static final Instant EXPIRES_AT = CREATED_AT.plusSeconds(900);           // 19:45
+    private static final Instant NOW = Instant.parse("2026-11-24T19:35:00Z");        // inside the window
 
     @Mock
     ParkingOrderRepository parkingOrderRepository;
@@ -51,11 +57,19 @@ class PaymentServiceTest {
     @Mock
     PlatformTransactionManager transactionManager;
 
+    @Mock
+    StatusHistoryService statusHistoryService;
+
     PaymentService service;
 
     @BeforeEach
     void setUp() {
-        service = new PaymentService(parkingOrderRepository, pspClient, new TransactionTemplate(transactionManager));
+        service = serviceAt(NOW);
+    }
+
+    private PaymentService serviceAt(Instant now) {
+        return new PaymentService(parkingOrderRepository, pspClient, new TransactionTemplate(transactionManager),
+                statusHistoryService, Clock.fixed(now, ZoneOffset.UTC));
     }
 
     @Test
@@ -116,8 +130,45 @@ class PaymentServiceTest {
                 .isInstanceOf(DuplicateFoundException.class)
                 .hasMessage("Order is not waiting for payment.");
 
+        verifyNoInteractions(pspClient, statusHistoryService);
+        verify(parkingOrderRepository, never()).attachPaymentId(any(), anyString());
+    }
+
+    @Test
+    void orderPastItsPaymentWindowExpiresAndIsConflict() {
+        ParkingOrder order = givenOrder(OrderStatus.PENDING_PAYMENT, new BigDecimal("100.00"));
+
+        assertThatThrownBy(() -> serviceAt(Instant.parse("2026-11-24T20:00:00Z")).start(ANA, ORDER_ID))
+                .isInstanceOf(DuplicateFoundException.class)
+                .hasMessage("Payment window for this order has expired.");
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.EXPIRED);
+        verify(statusHistoryService).recordPaymentStatusChange(StatusEntityType.ORDER, order.getId(),
+                OrderStatus.PENDING_PAYMENT, OrderStatus.EXPIRED, StatusReasons.PAYMENT_WINDOW_ELAPSED);
         verifyNoInteractions(pspClient);
         verify(parkingOrderRepository, never()).attachPaymentId(any(), anyString());
+    }
+
+    @Test
+    void orderAtItsExpiryMomentIsExpired() {
+        ParkingOrder order = givenOrder(OrderStatus.PENDING_PAYMENT, new BigDecimal("100.00"));
+
+        assertThatThrownBy(() -> serviceAt(EXPIRES_AT).start(ANA, ORDER_ID))
+                .isInstanceOf(DuplicateFoundException.class);
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.EXPIRED);
+        verifyNoInteractions(pspClient);
+    }
+
+    @Test
+    void expiryIsCommittedEvenThoughTheRequestFails() {
+        givenOrder(OrderStatus.PENDING_PAYMENT, new BigDecimal("100.00"));
+
+        assertThatThrownBy(() -> serviceAt(EXPIRES_AT).start(ANA, ORDER_ID))
+                .isInstanceOf(DuplicateFoundException.class);
+
+        verify(transactionManager).commit(any());
+        verify(transactionManager, never()).rollback(any());
     }
 
     @Test
@@ -140,7 +191,7 @@ class PaymentServiceTest {
                 .amount(amount)
                 .currency("RSD")
                 .merchantOrderId("o-1")
-                .expiresAt(CREATED_AT.plusSeconds(900))
+                .expiresAt(EXPIRES_AT)
                 .createdAt(CREATED_AT)
                 .build();
         given(parkingOrderRepository.findByIdAndUserId(ORDER_ID, ANA)).willReturn(Optional.of(order));
