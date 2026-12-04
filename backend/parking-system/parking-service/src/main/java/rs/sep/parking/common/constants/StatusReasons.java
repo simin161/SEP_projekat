@@ -1,0 +1,14 @@
+package rs.sep.parking.common.constants;
+
+public enum StatusReasons {
+    CREATED,
+    PAYMENT_CONFIRMED,
+    SESSION_ACTIVATED,
+    LATE_PAYMENT,
+    VEHICLE_ALREADY_ACTIVE,
+    PSP_PAYMENT_EXPIRED,
+    PSP_PAYMENT_FAILED,
+    AMOUNT_MISMATCH,
+    CURRENCY_MISMATCH,
+    PAYMENT_ID_MISMATCH
+}

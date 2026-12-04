@@ -3,16 +3,17 @@ package rs.sep.parking.service;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import rs.sep.parking.common.constants.StatusReasons;
 import rs.sep.parking.config.ParkingProperties;
 import rs.sep.parking.dto.ParkingOrderRequest;
 import rs.sep.parking.dto.ParkingOrderResponse;
 import rs.sep.parking.dto.PriceQuote;
-import rs.sep.parking.dto.ZoneResponse;
 import rs.sep.parking.exceptions.DuplicateFoundException;
 import rs.sep.parking.exceptions.NotFoundException;
 import rs.sep.parking.model.ParkingOrder;
 import rs.sep.parking.model.Vehicle;
 import rs.sep.parking.model.enums.OrderType;
+import rs.sep.parking.model.enums.StatusEntityType;
 import rs.sep.parking.repositories.ParkingOrderRepository;
 import rs.sep.parking.repositories.ParkingSessionRepository;
 import rs.sep.parking.repositories.VehicleRepository;
@@ -33,6 +34,7 @@ public class ParkingOrderService {
     private final ZoneService zoneService;
     private final ParkingProperties parkingProperties;
     private final Clock clock;
+    private final StatusHistoryService statusHistoryService;
 
     @Transactional
     public ParkingOrderResponse create(ParkingOrderRequest request, UUID userId) {
@@ -46,7 +48,7 @@ public class ParkingOrderService {
 
         PriceQuote quote = zoneService.quote(request.zoneId(), request.durationMinutes(), now);
 
-        return  ParkingOrderResponse.from(parkingOrderRepository.save(ParkingOrder.builder()
+        ParkingOrder order = parkingOrderRepository.save(ParkingOrder.builder()
                 .userId(userId)
                 .vehicle(vehicle)
                 .zone(zoneRepository.getReferenceById(request.zoneId()))
@@ -56,6 +58,8 @@ public class ParkingOrderService {
                 .currency(quote.currency())
                 .merchantOrderId(UUID.randomUUID().toString())
                 .expiresAt(now.plus(parkingProperties.orderPaymentTimeout()))
-                .build()));
+                .build());
+        statusHistoryService.recordPaymentStatusChange(StatusEntityType.ORDER, order.getId(), null, order.getStatus(), StatusReasons.CREATED);
+        return ParkingOrderResponse.from(order);
     }
 }

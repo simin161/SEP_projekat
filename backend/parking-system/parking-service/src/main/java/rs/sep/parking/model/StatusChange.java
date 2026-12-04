@@ -13,7 +13,6 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
 import rs.sep.parking.model.enums.StatusEntityType;
 
 import java.time.Instant;
@@ -46,7 +45,6 @@ public class StatusChange {
 
     private String reason;
 
-    @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant changedAt;
 }
