@@ -21,6 +21,7 @@ import rs.sep.parking.exceptions.NotFoundException;
 import rs.sep.parking.exceptions.PspUnavailableException;
 import rs.sep.parking.exceptions.RuleViolationException;
 import rs.sep.parking.model.enums.OrderStatus;
+import rs.sep.parking.model.enums.OrderType;
 import rs.sep.parking.service.ParkingOrderService;
 import rs.sep.parking.service.PaymentService;
 
@@ -101,6 +102,7 @@ class ParkingOrderControllerTest {
         create(validBody())
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(order.id().toString()))
+                .andExpect(jsonPath("$.type").value("INITIAL"))
                 .andExpect(jsonPath("$.status").value("PENDING_PAYMENT"))
                 .andExpect(jsonPath("$.zoneId").value(G1.toString()))
                 .andExpect(jsonPath("$.zoneName").value("Garaža Spens"))
@@ -110,6 +112,7 @@ class ParkingOrderControllerTest {
                 .andExpect(jsonPath("$.amount").value(100.00))
                 .andExpect(jsonPath("$.currency").value("RSD"))
                 .andExpect(jsonPath("$.expiresAt").value("2026-11-24T19:45:00Z"))
+                .andExpect(jsonPath("$.sessionId").isEmpty())
                 .andExpect(jsonPath("$.userId").doesNotExist());
     }
 
@@ -271,9 +274,9 @@ class ParkingOrderControllerTest {
     }
 
     private static ParkingOrderResponse pendingOrder() {
-        return new ParkingOrderResponse(UUID.randomUUID(), OrderStatus.PENDING_PAYMENT, G1, "Garaža Spens",
-                VEHICLE_ID, "NS123AB", 60, new BigDecimal("100.00"), "RSD",
-                Instant.parse("2026-11-24T19:45:00Z"), Instant.parse("2026-11-24T19:30:00Z"));
+        return new ParkingOrderResponse(UUID.randomUUID(), OrderType.INITIAL, OrderStatus.PENDING_PAYMENT, G1,
+                "Garaža Spens", VEHICLE_ID, "NS123AB", 60, new BigDecimal("100.00"), "RSD",
+                Instant.parse("2026-11-24T19:45:00Z"), null, Instant.parse("2026-11-24T19:30:00Z"));
     }
 
     private static RequestPostProcessor signedInAs(UUID userId) {

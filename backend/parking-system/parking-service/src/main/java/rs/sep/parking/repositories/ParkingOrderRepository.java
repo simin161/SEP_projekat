@@ -1,6 +1,9 @@
 package rs.sep.parking.repositories;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -13,6 +16,9 @@ import java.util.UUID;
 public interface ParkingOrderRepository extends JpaRepository<ParkingOrder, UUID> {
 
     Optional<ParkingOrder> findByIdAndUserId(UUID id, UUID userId);
+
+    @EntityGraph(attributePaths = {"zone", "vehicle"})
+    Page<ParkingOrder> findAllByUserIdOrderByCreatedAtDesc(UUID userId, Pageable pageable);
 
     @Modifying
     @Query("update ParkingOrder o set o.pspPaymentId = :paymentId where o.id = :id and o.pspPaymentId is null")

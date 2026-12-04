@@ -155,6 +155,7 @@ class ParkingOrderServiceTest {
 
         ParkingOrderResponse response = service.create(request(60), ANA);
 
+        assertThat(response.type()).isEqualTo(OrderType.INITIAL);
         assertThat(response.status()).isEqualTo(OrderStatus.PENDING_PAYMENT);
         assertThat(response.zoneId()).isEqualTo(G1);
         assertThat(response.zoneName()).isEqualTo("Garaža Spens");
@@ -164,6 +165,7 @@ class ParkingOrderServiceTest {
         assertThat(response.amount()).isEqualTo(new BigDecimal("100.00"));
         assertThat(response.currency()).isEqualTo("RSD");
         assertThat(response.expiresAt()).isEqualTo(NOW.plus(Duration.ofMinutes(15)));
+        assertThat(response.sessionId()).isNull();
     }
 
     @Test
