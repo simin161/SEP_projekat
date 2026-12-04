@@ -22,6 +22,15 @@ public interface PaymentFormRepository extends JpaRepository<PaymentForm, String
             """)
     int markUsed(@Param("paymentId") String paymentId, @Param("now") Instant now);
 
+    @Modifying
+    @Query("""
+            UPDATE PaymentForm f
+            SET f.status = rs.sep.bank.model.enums.PaymentFormStatus.EXPIRED
+            WHERE f.status = rs.sep.bank.model.enums.PaymentFormStatus.NEW
+              AND f.expiresAt <= :now
+            """)
+    int expireOld(@Param("now") Instant now);
+
     @Query(value = "SELECT nextval('payment_id_seq')", nativeQuery = true)
     long nextPaymentId();
 

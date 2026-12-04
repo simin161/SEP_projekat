@@ -16,7 +16,6 @@ import java.util.HexFormat;
 @Component
 public class PspSignatureVerifier {
 
-    private static final String PATH = "/api/psp/payment-forms";
     private static final long MAX_AGE_SECONDS = 300;
 
     private final byte[] secret;
@@ -27,7 +26,7 @@ public class PspSignatureVerifier {
         this.clock = clock;
     }
 
-    public void verify(String timestamp, String signature, String body) {
+    public void verify(String path, String timestamp, String signature, String body) {
         if (timestamp == null || signature == null) {
             throw new InvalidSignatureException();
         }
@@ -43,18 +42,18 @@ public class PspSignatureVerifier {
             throw new InvalidSignatureException();
         }
 
-        String expected = sign(timestamp, body);
+        String expected = sign(path, timestamp, body);
         if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
                 signature.getBytes(StandardCharsets.UTF_8))) {
             throw new InvalidSignatureException();
         }
     }
 
-    private String sign(String timestamp, String body) {
+    private String sign(String path, String timestamp, String body) {
         try {
             String bodyHash = HexFormat.of().formatHex(
                     MessageDigest.getInstance("SHA-256").digest(body.getBytes(StandardCharsets.UTF_8)));
-            String canonical = "POST\n" + PATH + "\n" + timestamp + "\n" + bodyHash;
+            String canonical = "POST\n" + path + "\n" + timestamp + "\n" + bodyHash;
 
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret, "HmacSHA256"));
