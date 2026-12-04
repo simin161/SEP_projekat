@@ -1,4 +1,4 @@
-package rs.sep.parking.service;
+package rs.sep.parking.handlers;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +20,8 @@ import rs.sep.parking.model.enums.PspEventType;
 import rs.sep.parking.model.enums.StatusEntityType;
 import rs.sep.parking.repositories.ParkingSessionRepository;
 import rs.sep.parking.repositories.VehicleRepository;
+import rs.sep.parking.service.SessionActivatorService;
+import rs.sep.parking.service.StatusHistoryService;
 
 import java.math.BigDecimal;
 import java.time.Clock;

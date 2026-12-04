@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.sep.parking.dto.psp.PspEvent;
+import rs.sep.parking.handlers.OrderPaymentHandler;
 import rs.sep.parking.model.ParkingOrder;
 import rs.sep.parking.model.enums.OrderType;
 import rs.sep.parking.repositories.ParkingOrderRepository;

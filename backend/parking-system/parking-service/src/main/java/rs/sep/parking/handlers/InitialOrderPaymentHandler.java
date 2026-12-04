@@ -1,4 +1,4 @@
-package rs.sep.parking.service;
+package rs.sep.parking.handlers;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +14,8 @@ import rs.sep.parking.model.enums.OrderType;
 import rs.sep.parking.model.enums.StatusEntityType;
 import rs.sep.parking.repositories.ParkingSessionRepository;
 import rs.sep.parking.repositories.VehicleRepository;
+import rs.sep.parking.service.SessionActivatorService;
+import rs.sep.parking.service.StatusHistoryService;
 
 import java.time.Clock;
 import java.util.Optional;
