@@ -34,8 +34,14 @@ Okruženje na ovom računaru: **nema JDK 25** (ima 11, 17, 21, 23), a projekat g
 Desktop nije pokrenut. Privremeno: build sa JDK 23 i `-Djava.version=23`, uz prazan Maven
 settings (`<settings/>`), jer `~/.m2/settings.xml` vodi na fakultetski GitLab koji vraća 401.
 
-Grana: `feature/card-payment` se od `master`-a razlikuje samo po dokumentima, pa se u koraku 0
-u nju spoji `origin/master`.
+Grana: `feature/card-payment` = `origin/master` (do `4bcede5`) + dokumenti u `docs/student2`.
+
+## Stanje koraka
+
+| # | stanje |
+| --- | --- |
+| 0 | **gotovo** (5. 12.): `origin/master` spojen; plug-in se kompajlira (još nema testova), banka 61/61 testova |
+| 1 | **ide Vasiliju**: [`plugin-psp-ugovor.md`](plugin-psp-ugovor.md), čeka potvrdu pitanja iz sekcije 5 |
 
 ## Redosled
 
