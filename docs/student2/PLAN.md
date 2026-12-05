@@ -42,6 +42,7 @@ Grana: `feature/card-payment` = `origin/master` (do `4bcede5`) + dokumenti u `do
 | --- | --- |
 | 0 | **gotovo** (5. 12.): `origin/master` spojen; plug-in se kompajlira (još nema testova), banka 61/61 testova |
 | 1 | **ide Vasiliju**: [`plugin-psp-ugovor.md`](plugin-psp-ugovor.md), čeka potvrdu pitanja iz sekcije 5 |
+| 2 | **gotovo**: `HmacSigner` (vektori banke prolaze), `createForm` šalje potpisan String, `returnUrl`; plug-in 9/9 testova |
 
 ## Redosled
 
