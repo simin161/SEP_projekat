@@ -10,6 +10,8 @@ server:
 sep:
   bank:
     base-url: http://localhost:8086
+    # Isti kljuc kao sep.psp.hmac-secret u application-local.yml banke.
+    api-secret: ${BANK_API_SECRET:dev-bank-psp-secret-change-me}
 
 logging:
   structured:
