@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import rs.sep.parking.model.ParkingOrder;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,6 +21,8 @@ public interface ParkingOrderRepository extends JpaRepository<ParkingOrder, UUID
 
     @EntityGraph(attributePaths = {"zone", "vehicle"})
     Page<ParkingOrder> findAllByUserIdOrderByCreatedAtDesc(UUID userId, Pageable pageable);
+
+    List<ParkingOrder> findAllBySessionIdInOrderByCreatedAtAsc(Collection<UUID> sessionIds);
 
     @Modifying
     @Query("update ParkingOrder o set o.pspPaymentId = :paymentId where o.id = :id and o.pspPaymentId is null")

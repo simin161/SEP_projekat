@@ -1,8 +1,10 @@
 package rs.sep.parking.service;
 
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import rs.sep.parking.common.constants.StatusReasons;
 import rs.sep.parking.config.ParkingProperties;
 import rs.sep.parking.dto.ParkingOrderRequest;
@@ -61,5 +63,11 @@ public class ParkingOrderService {
                 .build());
         statusHistoryService.recordPaymentStatusChange(StatusEntityType.ORDER, order.getId(), null, order.getStatus(), StatusReasons.CREATED);
         return ParkingOrderResponse.from(order);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ParkingOrderResponse> list(UUID userId, Pageable pageable) {
+        return parkingOrderRepository.findAllByUserIdOrderByCreatedAtDesc(userId, pageable)
+                .map(ParkingOrderResponse::from);
     }
 }

@@ -2,6 +2,9 @@ package rs.sep.parking.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -27,6 +30,12 @@ public class ParkingOrderController {
     @ResponseStatus(HttpStatus.CREATED)
     public ParkingOrderResponse create(@RequestBody @Valid ParkingOrderRequest request, @AuthenticationPrincipal Jwt jwt) {
         return parkingOrderService.create(request, CurrentUser.id(jwt));
+    }
+
+    @GetMapping
+    public Page<ParkingOrderResponse> list(@AuthenticationPrincipal Jwt jwt, Pageable pageable) {
+        return parkingOrderService.list(CurrentUser.id(jwt),
+                PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
     }
 
     /** "Plati": starts payment at the PSP; the frontend redirects the driver to the returned checkoutUrl. */

@@ -8,6 +8,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.quality.Strictness;
 import rs.sep.parking.common.constants.StatusReasons;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import rs.sep.parking.config.ParkingProperties;
 import rs.sep.parking.dto.ParkingOrderRequest;
 import rs.sep.parking.dto.ParkingOrderResponse;
@@ -32,6 +36,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -191,6 +196,35 @@ class ParkingOrderServiceTest {
         ParkingOrder saved = savedOrder();
         verify(statusHistoryService).recordPaymentStatusChange(StatusEntityType.ORDER, saved.getId(), null, OrderStatus.PENDING_PAYMENT,
                 StatusReasons.CREATED);
+    }
+
+    // --- payment history ---
+
+    @Test
+    void listReturnsOrdersOfTheUserWithPageInfo() {
+        Pageable pageable = PageRequest.of(1, 1);
+        ParkingOrder unpaid = ParkingOrder.builder()
+                .userId(ANA)
+                .vehicle(anasVehicle)
+                .zone(g1)
+                .type(OrderType.INITIAL)
+                .status(OrderStatus.EXPIRED)
+                .durationMin(60)
+                .amount(new BigDecimal("100.00"))
+                .currency("RSD")
+                .build();
+        given(parkingOrderRepository.findAllByUserIdOrderByCreatedAtDesc(ANA, pageable))
+                .willReturn(new PageImpl<>(List.of(unpaid), pageable, 3));
+
+        Page<ParkingOrderResponse> page = service.list(ANA, pageable);
+
+        assertThat(page.getTotalElements()).isEqualTo(3);
+        assertThat(page.getNumber()).isEqualTo(1);
+        ParkingOrderResponse response = page.getContent().getFirst();
+        assertThat(response.status()).isEqualTo(OrderStatus.EXPIRED);
+        assertThat(response.zoneName()).isEqualTo("Garaža Spens");
+        assertThat(response.plateNumber()).isEqualTo("NS123AB");
+        assertThat(response.sessionId()).isNull();
     }
 
     // --- rejections: nothing is saved ---
