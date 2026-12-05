@@ -15,6 +15,11 @@ spring:
           time_zone: UTC
   flyway:
     locations: classpath:db/migration
+  http:
+    clients:
+      # Poziv banci ne sme da visi zauvek: PSP ceka na nas (ugovor: read 10 s na strani PSP-a).
+      connect-timeout: 2s
+      read-timeout: 8s
   jackson:
     time-zone: UTC
   kafka:
@@ -63,3 +68,6 @@ sep:
     base-url: ${BANK_BASE_URL:https://localhost:8086}
     # MERCHANT_ID kod banke stize od PSP-a uz svaki pokusaj (merchant_method.provider_merchant_id).
     api-secret: ${BANK_API_SECRET:}
+  psp:
+    # HMAC kljuc PSP core -> plug-in (docs/student2/plugin-psp-ugovor.md, sekcija 2).
+    api-secret: ${PSP_API_SECRET:}

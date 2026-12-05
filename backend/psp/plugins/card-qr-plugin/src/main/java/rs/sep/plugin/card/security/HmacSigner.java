@@ -37,7 +37,12 @@ public final class HmacSigner {
 
     /** Potpis za POST zahtev. {@code timestamp} su Unix sekunde, isti String kao u zaglavlju X-Timestamp. */
     public String signPost(String path, String timestamp, String body) {
-        return sign(canonical("POST", path, timestamp, body));
+        return sign("POST", path, timestamp, body);
+    }
+
+    /** Potpis za bilo koji HTTP metod; za GET je telo prazan String. */
+    public String sign(String method, String path, String timestamp, String body) {
+        return sign(canonical(method, path, timestamp, body));
     }
 
     static String canonical(String method, String path, String timestamp, String body) {
