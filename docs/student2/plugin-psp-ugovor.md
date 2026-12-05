@@ -142,6 +142,8 @@ postoji u šemi). HMAC ostaje.
   redosled za jedan pokušaj važi.
 - vrednost: JSON kao **String** (`StringSerializer` / `StringDeserializer`), bez Spring
   `__TypeId__` zaglavlja. Klase su u dva servisa različite, pa PSP sam parsira JSON u svoj DTO.
+- Kafka zaglavlja: `eventId` (UUID, isti kao u JSON-u) i `eventType` = `AttemptResult` (UTF-8 tekst).
+  PSP ne mora da ih čita; korisna su za log i filtriranje.
 - producer: `acks=all`, `enable.idempotence=true`; plug-in šalje preko outbox tabele (upis
   rezultata i poruke u istoj transakciji), pa poruka ne može da se izgubi ako plug-in padne
   posle commit-a.
