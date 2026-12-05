@@ -23,6 +23,9 @@ class SecurityConfig {
                         // PSP -> plug-in: autentikacija je HMAC potpis, proverava ga kontroler (PspRequestVerifier).
                         .requestMatchers(HttpMethod.POST, "/api/v1/attempts").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/attempts/*").permitAll()
+                        // Banka -> plug-in: callback nije potpisan; ishod se potvrdjuje potpisanim upitom
+                        // za status u banci (CallbackService), pa lazni callback ne moze da zatvori placanje.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/bank/callbacks").permitAll()
                         // Da neocekivana greska vrati 500, a ne 403 (Spring prosledi gresku na /error).
                         .requestMatchers("/error").permitAll()
                         .anyRequest().denyAll())
