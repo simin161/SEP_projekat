@@ -16,6 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
@@ -73,7 +74,8 @@ public class PaymentResultService {
         if (to == null) {
             return Result.NOT_FINAL;
         }
-        Instant now = clock.instant();
+        // Na mikrosekunde, kao Postgres: isto vreme u bazi i u Kafka poruci (occurredAt).
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
 
         if (inbox.insertIfAbsent(attemptId, to.name(), result.globalTransactionId(), result.acquirerTimestamp(),
                 now) == 0) {
