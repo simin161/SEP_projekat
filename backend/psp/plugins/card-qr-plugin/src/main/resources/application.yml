@@ -25,9 +25,20 @@ spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
+      # Kljuc = attemptId, vrednost = JSON iz outbox_event.payload, oba kao obican String
+      # (bez Spring __TypeId__ zaglavlja; PSP sam parsira JSON).
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # Potvrda tek kad poruku upisu sve in-sync replike.
       acks: all
       properties:
+        # Ponovljeno slanje posle izgubljene potvrde broker prepozna i ne upise dvaput.
         enable.idempotence: true
+        # Kad Kafka ne radi: odustani posle 10 s (umesto 2 min) i ostavi red u outbox-u za sledeci krug.
+        # delivery.timeout.ms mora biti >= linger.ms + request.timeout.ms.
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+        max.block.ms: 5000
 
 server:
   port: ${SERVER_PORT:8083}
@@ -64,6 +75,12 @@ logging:
 sep:
   kafka:
     attempt-results-topic: psp.attempt-results
+  outbox:
+    # OutboxPublisher: koliko cesto proverava neposlate poruke i koliko ih uzme odjednom.
+    poll-interval: 1s
+    batch-size: 50
+    # Ceka potvrdu Kafke; duze od delivery.timeout.ms da Kafka prva javi gresku.
+    send-timeout: 15s
   bank:
     base-url: ${BANK_BASE_URL:https://localhost:8086}
     # MERCHANT_ID kod banke stize od PSP-a uz svaki pokusaj (merchant_method.provider_merchant_id).
