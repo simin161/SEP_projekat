@@ -68,6 +68,24 @@ public interface CardPaymentRepository extends JpaRepository<CardPayment, UUID> 
                     @Param("from") Collection<CardPaymentStatus> from,
                     @Param("now") Instant now);
 
+    /** Konacan ishod od banke (callback potvrdjen statusom, ili reconciler): nekonacno stanje -> to. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE CardPayment p
+               SET p.status = :to,
+                   p.globalTransactionId = :globalTransactionId,
+                   p.acquirerTimestamp = :acquirerTimestamp,
+                   p.updatedAt = :now
+             WHERE p.attemptId = :attemptId
+               AND p.status IN :from
+            """)
+    int finish(@Param("attemptId") UUID attemptId,
+               @Param("from") Collection<CardPaymentStatus> from,
+               @Param("to") CardPaymentStatus to,
+               @Param("globalTransactionId") String globalTransactionId,
+               @Param("acquirerTimestamp") Instant acquirerTimestamp,
+               @Param("now") Instant now);
+
     /** Prelaz bez podataka forme (FAILED kad banka odbije, ERROR kad ne odgovori). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
