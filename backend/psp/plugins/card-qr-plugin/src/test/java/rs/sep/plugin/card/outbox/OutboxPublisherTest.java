@@ -103,6 +103,21 @@ class OutboxPublisherTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    void synchronousSendFailureIsCountedNotThrown() {
+        // Ovako se ponasa pravi KafkaTemplate kad je broker ugasen (provereno rucno): send() baci odmah.
+        OutboxEvent event = event(UUID.randomUUID());
+        given(outbox.lockNextBatch(2)).willReturn(List.of(event));
+        given(kafka.send(any(ProducerRecord.class))).willThrow(new org.springframework.kafka.KafkaException(
+                "Send failed", new org.apache.kafka.common.errors.TimeoutException("not present in metadata")));
+
+        assertThat(publisher.publishBatch()).isZero();
+
+        verify(outbox).markFailedAttempt(event.getId());
+        verify(outbox, never()).markPublished(any(), any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void fullBatchesAreDrainedInOneRun() {
         given(outbox.lockNextBatch(2)).willReturn(
                 List.of(event(UUID.randomUUID()), event(UUID.randomUUID())),

@@ -68,7 +68,10 @@ public class OutboxPublisher {
         for (OutboxEvent event : batch) {
             try {
                 kafka.send(toRecord(event)).get(sendTimeout.toMillis(), TimeUnit.MILLISECONDS);
-            } catch (ExecutionException | TimeoutException e) {
+            } catch (ExecutionException | TimeoutException | RuntimeException e) {
+                // ExecutionException: Kafka je odbila / istekao delivery.timeout (future zavrsen greskom).
+                // RuntimeException: send() puca ODMAH (KafkaException "Send failed") kad nema metadata za temu
+                // posle max.block.ms, npr. broker ugasen. Bez ovoga bi ceo krug bio rollback-ovan bez traga.
                 outbox.markFailedAttempt(event.getId());
                 log.warn("Outbox event {} for attempt {} not published (attempt {}): {}", event.getId(),
                         event.getAggregateId(), event.getPublishAttempts() + 1, rootMessage(e));
