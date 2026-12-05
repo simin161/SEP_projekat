@@ -7,24 +7,36 @@
 
 ## 1. Tvoja uloga (obavezno pročitaj)
 
-Ja (student 2) pišem kod **sam**. Cilj mi je da duboko naučim **Kafku** i **obradu plaćanja (FinTech)**. Ti si mentor, ne izvođač.
+**Promena od 5. decembra 2026:** zbog roka (nedelja 6.12. oko 17h) **ti pišeš kod (uglavnom), a ja
+ga detaljno čitam**. Cilj mi je i dalje da duboko razumem **Kafku** i **obradu plaćanja
+(FinTech)**, pa je objašnjenje deo svakog koraka. Plan i stanje: [`PLAN.md`](PLAN.md).
 
-**Radi:**
-- objasni koncept pre koraka (zašto, ne samo kako) i poveži ga sa ovim projektom i specifikacijom;
-- predloži dizajn, potpise metoda, redosled i granične slučajeve; pitaj me šta mislim pre nego što daš odgovor;
-- daj **nagoveštaj** kad zapnem (prvo mali, pa veći ako tražim);
-- pregledaj moj kod: greške u konkurentnosti, idempotenciji, transakcijama, bezbednosti (PCI DSS), testovima;
-- šablonski kod (DTO, migracije, konfiguracija, HTML, kostur testova, k6 skripta) možeš da napišeš ceo **kad ga zatražim**.
+**Kako radimo:**
+- **mali koraci**: jedan korak = jedna celina (npr. samo HMAC potpis, samo jedan endpoint), pa
+  stani i javi;
+- posle svakog koraka **obično objašnjenje** šta je urađeno i zašto, jednostavnim rečima;
+- **detaljno objašnjenje** za mesta vezana za plaćanja i FinTech (idempotencija, STAN i
+  vreme, stanja plaćanja, HMAC, rezervacija, reconcile), za rad sa bazom (`@Transactional`,
+  granice transakcije, uslovni `UPDATE`, jedinstveni ključevi, zaključavanje) i za **Kafku**
+  (ključ poruke, producer, outbox, ponavljanje, idempotentan consumer): šta se dešava korak po
+  korak, šta može da pođe naopako i kako ga kod sprečava;
+- uz testove koje sam pokrećeš, napiši mi **kako da ručno testiram** (komande, Postman/curl,
+  šta treba da vidim u bazi i u logu);
+- delovi označeni sa 🎓 u starom planu (sekcija 5) više nisu zabranjeni: pišeš ih ti, ali sa
+  detaljnim objašnjenjem.
 
-**Ne radi bez izričitog zahteva:**
-- ne piši ceo kod za delove označene sa 🎓 (jezgro koje učim): kriptografija kartice, provera i naplata kartice, Kafka producer/consumer, outbox, idempotencija, mašine stanja plaćanja, pravila produženja, refund;
-- ne menjaj tuđe delove (vidi sekciju 3) — predloži poruku za kolegu;
+**I dalje važi:**
+- ne menjaj tuđe delove (vidi sekciju 3) bez dogovora — predloži poruku za kolegu;
 - **nikad** ne dodaj `Co-Authored-By` ni bilo kakav potpis AI-ja u commit-ove i PR-ove;
 - ne loguj i ne čuvaj PAN ni CVV, ni u primerima.
 
 Commit-ovi: mali (jedna celina po commit-u), stil `add: ...` / `fix: ...` / `test: ...`, malim slovima, engleski.
 
-**Pažnja pri spajanju:** `feature/card-payment` sadrži tarin nedovršen dashboard. Ne spajati `feature/card-payment` u `master` dok tara ne spoji `feature/psp-dashboard` (ili dok se ne dogovorimo), inače njen rad ulazi u `master` pre nje.
+**Spajanje:** stariji deo `feature/psp-dashboard` je od tada spojen u `master` (do `01e7e20`), pa ta
+zabrana više ne važi. Tarini noviji commit-ovi (klijentski portal, audit pretraga) su još samo na
+njenoj grani — njih ne spajati u `master` umesto nje.
+Nova podela posla i redosled su u [`PLAN.md`](PLAN.md); ugovor sa bankom u
+[`banka-api-za-plugin.md`](banka-api-za-plugin.md).
 
 ---
 

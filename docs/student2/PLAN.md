@@ -1,0 +1,67 @@
+# Plan za plug-in i karticu (student 2), od 5. decembra 2026
+
+Rok: **nedelja 6. decembra oko 17h** (dogovor sa Vasilijem).
+
+Podela (Vasilije, 4.12.):
+- **Vasilije: PSP core za plaćanje.** Prijem od parkinga (HMAC, čuvanje plaćanja, `checkoutUrl`),
+  checkout stranica, klik na metod → PSP zove plug-in → QR ili link za karticu, prikaz QR-a i
+  statusa, prijem rezultata od plug-ina → webhook parkingu.
+- **Maksim: plug-in + kartica.** Plug-in prima „napravi pokušaj” od PSP-a, plug-in → banka sa
+  HMAC-om, callback od banke (8083) + javljanje rezultata PSP-u, reconciler (status u banci),
+  kartica u banci (`CardPaymentService`).
+
+Ugovor sa bankom: [`banka-api-za-plugin.md`](banka-api-za-plugin.md) (Vasilije, stanje master posle
+`ae87c36`, FX za QR).
+
+## Šta je urađeno, a šta ne (proveren `origin/master`, 5.12.)
+
+| Deo | Stanje |
+| --- | --- |
+| Banka: forma (korak 3), HMAC na `/api/psp/payment-forms`, callback posle commit-a, `fail()`, `returnUrl`, status po STAN-u, istek forme, FX u RSD za QR | **gotovo** (Vasilije) |
+| Banka: stranica za karticu (`/pay/card/{id}`), potpisan link, demo kartice i forme | **gotovo** (ja) |
+| Banka: `CardCrypto` (šifrovanje PAN-a, heš, CVV) | **nije**: kostur, baca `UnsupportedOperationException` |
+| Banka: `CardPaymentService.pay()` | **nije**: kostur, baca „not implemented” |
+| Plug-in: šema (`card_payment`, `callback_inbox`, `stan_seq`), entiteti, repozitorijumi, DTO-ovi | **gotovo** |
+| Plug-in: `RestBankClient.createForm` | postoji, ali **bez HMAC-a** (banka sad vraća 401) i bez `returnUrl` |
+| Plug-in: `RestBankClient.status` | **nije**: baca, a endpoint u banci sad postoji |
+| Plug-in: `POST /api/v1/attempts`, servis, callback endpoint, javljanje PSP-u, reconciler | **nije** |
+| Plug-in: `SecurityConfig` | sve `denyAll` |
+| PSP core: tok plaćanja | **nije**: sada radi Vasilije |
+| PSP core: dashboard (tara) | u `master`-u do `01e7e20`; **klijentski portal sa uključivanjem metoda** (`0769936`) i pretraga audit loga (`a8bd807`) su samo na `feature/psp-dashboard` — bitno za Vasilijev checkout (aktivne metode) |
+| Parking → PSP (simin161) | gotovo: `HttpPspClient` (HMAC `X-Merchant-Id`, `X-Timestamp`, `X-Nonce`, `X-Signature`, `Idempotency-Key`), webhook endpoint, aktivacija sesije |
+
+Okruženje na ovom računaru: **nema JDK 25** (ima 11, 17, 21, 23), a projekat ga traži; Docker
+Desktop nije pokrenut. Privremeno: build sa JDK 23 i `-Djava.version=23`, uz prazan Maven
+settings (`<settings/>`), jer `~/.m2/settings.xml` vodi na fakultetski GitLab koji vraća 401.
+
+Grana: `feature/card-payment` se od `master`-a razlikuje samo po dokumentima, pa se u koraku 0
+u nju spoji `origin/master`.
+
+## Redosled
+
+Prvo ono od čega Vasilije zavisi: ugovor plug-in ↔ PSP, pa pravljenje pokušaja (QR na
+checkout-u), pa rezultat nazad u PSP. Kartica u banci na kraju, jer QR tok radi i bez nje.
+
+| # | Korak | Zašto sada | Veličina |
+| --- | --- | --- | --- |
+| 0 | JDK 25 + Docker, grana od `master`-a, build i testovi plug-ina i banke prolaze | bez toga ništa ne mogu da proverim | mali |
+| 1 | **Ugovor plug-in ↔ PSP** (`docs/student2/plugin-psp-ugovor.md`) i poruka Vasiliju: `POST /api/v1/attempts`, kako PSP i plug-in potpisuju pozive, oblik rezultata i kanal (Kafka tema `psp.attempt-results`) | Vasilije gradi checkout i prijem rezultata na osnovu ovoga; može odmah da radi sa lažnim plug-inom | mali (samo dokument) |
+| 2 | HMAC potpis plug-in → banka (`BankRequestSigner`) + test sa Vasilijevim test vektorima; `createForm` šalje potpisan String; `returnUrl` u zahtevu | banka bez potpisa vraća 401 | mali |
+| 3 | `POST /api/v1/attempts`: kontroler + servis, idempotentno po `attemptId`, STAN + vreme, poziv banke, mapiranje u REDIRECT / SHOW_QR | **posle ovoga Vasilijev checkout prikazuje QR** | srednji |
+| 4 | `POST /api/v1/bank/callbacks`: `callback_inbox`, uslovni prelaz stanja, outbox tabela | rezultat plaćanja ulazi u plug-in | srednji |
+| 5 | Outbox → Kafka `psp.attempt-results` (javljanje PSP-u) | **posle ovoga PSP dobija rezultat**, Vasilije šalje webhook parkingu | srednji |
+| 6 | `RestBankClient.status` + reconciler (`@Scheduled`) za PENDING/ERROR, isti prelaz kao callback | kad callback ne stigne (banka ga ne ponavlja) | mali |
+| 7 | Kartica u banci: `CardCrypto` | potreban za kartice i za demo seed | mali |
+| 8 | Kartica u banci: `CardPaymentService.pay()` sa `fail()` za odbijenu karticu, povratak na `returnUrl` | plaćanje karticom end-to-end | srednji |
+| 9 | Ceo tok sa Vasilijevim PSP-om: QR (mobilna banka) i kartica, ručni test po koracima | demo | — |
+
+Svaki korak: kod + testovi koje pokrećem + uputstvo kako da ga ručno proveriš + mali commit.
+
+## Otvorena pitanja za Vasilija (idu uz korak 1)
+
+1. Kako PSP zove plug-in: isti HMAC kao banka (`X-Timestamp`, `X-Signature`, deljen ključ PSP ↔
+   plug-in) — predlog, jer plug-in onda za proveru koristi isti kod kojim potpisuje prema banci;
+   ili za KT1 bez potpisa u lokalnoj mreži?
+2. Rezultat: Kafka tema `psp.attempt-results` (već u konfiguraciji plug-ina i u dizajnu), ključ
+   poruke `attemptId`. Da li njegov PSP čita Kafku, ili hoće HTTP poziv?
+3. Šta PSP šalje kao `returnUrl` za karticu (adresa checkout-a posle plaćanja)?
