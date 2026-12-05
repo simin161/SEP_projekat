@@ -1,0 +1,27 @@
+@baseUrl = http://localhost:8082
+
+### Needs a FULL super admin token in {{token}} (run login + login/mfa from admin-merchants.http first)
+
+### Newest entries first (default page 0, size 20; size is capped at 100)
+GET {{baseUrl}}/api/admin/audit-logs
+Authorization: Bearer {{token}}
+
+### Failed logins only
+GET {{baseUrl}}/api/admin/audit-logs?action=LOGIN_FAILED&result=FAILURE
+Authorization: Bearer {{token}}
+
+### Everything one user did (put a user id from /api/auth/me or from a previous result)
+GET {{baseUrl}}/api/admin/audit-logs?actor=00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{token}}
+
+### Time window (ISO-8601, UTC)
+GET {{baseUrl}}/api/admin/audit-logs?from=2026-12-01T00:00:00Z&to=2026-12-31T23:59:59Z&page=0&size=50
+Authorization: Bearer {{token}}
+
+### Inverted range (expect 422 auditLog.invalidRange)
+GET {{baseUrl}}/api/admin/audit-logs?from=2026-12-05T00:00:00Z&to=2026-12-01T00:00:00Z
+Authorization: Bearer {{token}}
+
+### Every search above is itself in the log
+GET {{baseUrl}}/api/admin/audit-logs?action=AUDIT_LOG_VIEWED
+Authorization: Bearer {{token}}
