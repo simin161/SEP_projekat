@@ -100,6 +100,7 @@ Settings that differ per environment are read from environment variables:
 | `BANK_BASE_URL`, `BANK_MERCHANT_ID`, `BANK_API_SECRET` | How `card-qr-plugin` reaches the bank. |
 | `PAYPAL_BASE_URL` | PayPal API address for `paypal-plugin` (default: the PayPal sandbox). |
 | `PSP_ENCRYPTION_KEY` | AES-256 key (32 bytes, Base64) that encrypts merchant API secrets and MFA secrets in `psp_db` (only `psp-core`). No default: `psp-core` does not start without it. |
+| `INSTANCE_ID` | Name of this `psp-core` instance (default: `HOSTNAME`, else random). Each instance reads `psp.registry-events` in its own group `psp-registry-<INSTANCE_ID>`, so two instances must differ. |
 | `PSP_SESSION_TTL` | Dashboard session idle timeout (default `15m`, PCI DSS 8.2.8). |
 | `PSP_SUPER_ADMIN_EMAIL`, `PSP_SUPER_ADMIN_PASSWORD` | First super admin, created at startup only if none exists; the password is temporary and must be changed at first login. |
 
