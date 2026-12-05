@@ -227,6 +227,39 @@ class ParkingOrderServiceTest {
         assertThat(response.sessionId()).isNull();
     }
 
+    // --- return from payment ---
+
+    @Test
+    void getByPaymentReturnsOwnOrder() {
+        ParkingOrder order = ParkingOrder.builder()
+                .userId(ANA)
+                .vehicle(anasVehicle)
+                .zone(g1)
+                .type(OrderType.INITIAL)
+                .status(OrderStatus.COMPLETED)
+                .durationMin(60)
+                .amount(new BigDecimal("100.00"))
+                .currency("RSD")
+                .pspPaymentId("p-1")
+                .build();
+        given(parkingOrderRepository.findByPspPaymentIdAndUserId("p-1", ANA)).willReturn(Optional.of(order));
+
+        ParkingOrderResponse response = service.getByPayment(ANA, "p-1");
+
+        assertThat(response.status()).isEqualTo(OrderStatus.COMPLETED);
+        assertThat(response.zoneName()).isEqualTo("Garaža Spens");
+        assertThat(response.plateNumber()).isEqualTo("NS123AB");
+    }
+
+    @Test
+    void getByPaymentOfOtherUserIsNotFound() {
+        given(parkingOrderRepository.findByPspPaymentIdAndUserId("p-1", ANA)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getByPayment(ANA, "p-1"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Order not found");
+    }
+
     // --- rejections: nothing is saved ---
 
     @Test

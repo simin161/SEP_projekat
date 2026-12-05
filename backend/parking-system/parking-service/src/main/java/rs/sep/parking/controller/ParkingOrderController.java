@@ -38,6 +38,11 @@ public class ParkingOrderController {
                 PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
     }
 
+    @GetMapping("/by-payment/{paymentId}")
+    public ParkingOrderResponse getByPayment(@PathVariable String paymentId, @AuthenticationPrincipal Jwt jwt) {
+        return parkingOrderService.getByPayment(CurrentUser.id(jwt), paymentId);
+    }
+
     /** "Plati": starts payment at the PSP; the frontend redirects the driver to the returned checkoutUrl. */
     @PostMapping("/{orderId}/payment")
     public PaymentStartResponse startPayment(@PathVariable UUID orderId, @AuthenticationPrincipal Jwt jwt) {

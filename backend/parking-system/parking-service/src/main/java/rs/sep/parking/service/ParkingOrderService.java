@@ -70,4 +70,11 @@ public class ParkingOrderService {
         return parkingOrderRepository.findAllByUserIdOrderByCreatedAtDesc(userId, pageable)
                 .map(ParkingOrderResponse::from);
     }
+
+    @Transactional(readOnly = true)
+    public ParkingOrderResponse getByPayment(UUID userId, String paymentId) {
+        return parkingOrderRepository.findByPspPaymentIdAndUserId(paymentId, userId)
+                .map(ParkingOrderResponse::from)
+                .orElseThrow(() -> new NotFoundException("Order"));
+    }
 }

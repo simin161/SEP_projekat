@@ -158,6 +158,35 @@ class ParkingOrderControllerTest {
         verify(parkingOrderService).list(ANA, PageRequest.of(1, 5));
     }
 
+    // --- return from payment ---
+
+    @Test
+    void getByPaymentNeedsToken() throws Exception {
+        mvc.perform(get("/api/parking-orders/by-payment/{paymentId}", "p-1")).andExpect(status().isUnauthorized());
+
+        verify(parkingOrderService, never()).getByPayment(any(), any());
+    }
+
+    @Test
+    void getByPaymentUsesUserFromToken() throws Exception {
+        given(parkingOrderService.getByPayment(ANA, "p-1")).willReturn(pendingOrder());
+
+        mvc.perform(get("/api/parking-orders/by-payment/{paymentId}", "p-1").with(signedInAs(ANA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING_PAYMENT"));
+
+        verify(parkingOrderService).getByPayment(ANA, "p-1");
+    }
+
+    @Test
+    void getByPaymentUnknownIs404() throws Exception {
+        given(parkingOrderService.getByPayment(ANA, "p-9")).willThrow(new NotFoundException("Order"));
+
+        mvc.perform(get("/api/parking-orders/by-payment/{paymentId}", "p-9").with(signedInAs(ANA)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Order not found"));
+    }
+
     // --- invalid request body → 400, service not called ---
 
     @Test

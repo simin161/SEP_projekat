@@ -17,6 +17,7 @@ import rs.sep.parking.config.SecurityConfig;
 import rs.sep.parking.dto.VehicleRequest;
 import rs.sep.parking.dto.VehicleResponse;
 import rs.sep.parking.exceptions.DuplicateFoundException;
+import rs.sep.parking.exceptions.NotFoundException;
 import rs.sep.parking.service.VehicleService;
 
 import java.util.List;
@@ -26,14 +27,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static rs.sep.parking.common.constants.ErrorMessages.VEHICLE_EXISTS;
+import static rs.sep.parking.common.constants.ErrorMessages.VEHICLE_HAS_HISTORY;
 
 @WebMvcTest(VehicleController.class)
 @Import(SecurityConfig.class)
@@ -176,6 +180,52 @@ class VehicleControllerTest {
                 .andExpect(jsonPath("$.detail").value(VEHICLE_EXISTS));
     }
 
+    // --- delete ---
+
+    @Test
+    void deleteNeedsToken() throws Exception {
+        mvc.perform(delete("/api/vehicles/{id}", UUID.randomUUID())).andExpect(status().isUnauthorized());
+
+        verify(vehicleService, never()).delete(any(), any());
+    }
+
+    @Test
+    void deleteIsNoContentAndUsesUserFromToken() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mvc.perform(delete("/api/vehicles/{id}", id).with(signedInAs(ANA)))
+                .andExpect(status().isNoContent());
+
+        verify(vehicleService).delete(id, ANA);
+    }
+
+    @Test
+    void deleteOfUnknownOrForeignVehicleIsNotFound() throws Exception {
+        UUID id = UUID.randomUUID();
+        willThrow(new NotFoundException("Vehicle")).given(vehicleService).delete(id, ANA);
+
+        mvc.perform(delete("/api/vehicles/{id}", id).with(signedInAs(ANA)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Vehicle not found"));
+    }
+
+    @Test
+    void deleteOfVehicleWithHistoryIsConflict() throws Exception {
+        UUID id = UUID.randomUUID();
+        willThrow(new DuplicateFoundException(VEHICLE_HAS_HISTORY)).given(vehicleService).delete(id, ANA);
+
+        mvc.perform(delete("/api/vehicles/{id}", id).with(signedInAs(ANA)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(VEHICLE_HAS_HISTORY));
+    }
+
+    @Test
+    void deleteWithMalformedIdIsBadRequest() throws Exception {
+        mvc.perform(delete("/api/vehicles/{id}", "not-a-uuid").with(signedInAs(ANA)))
+                .andExpect(status().isBadRequest());
+
+        verify(vehicleService, never()).delete(any(), any());
+    }
 
     private ResultActions create(String json) throws Exception {
         return mvc.perform(post("/api/vehicles")

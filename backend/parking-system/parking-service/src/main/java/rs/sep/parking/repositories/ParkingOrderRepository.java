@@ -19,6 +19,11 @@ public interface ParkingOrderRepository extends JpaRepository<ParkingOrder, UUID
 
     Optional<ParkingOrder> findByIdAndUserId(UUID id, UUID userId);
 
+    boolean existsByVehicleId(UUID vehicleId);
+
+    @EntityGraph(attributePaths = {"zone", "vehicle"})
+    Optional<ParkingOrder> findByPspPaymentIdAndUserId(String pspPaymentId, UUID userId);
+
     @EntityGraph(attributePaths = {"zone", "vehicle"})
     Page<ParkingOrder> findAllByUserIdOrderByCreatedAtDesc(UUID userId, Pageable pageable);
 
