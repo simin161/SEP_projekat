@@ -86,6 +86,47 @@ class RestBankClientTest {
     }
 
     @Test
+    void statusSendsSignedKeyAndParsesResult() {
+        AtomicReference<String> sentBody = new AtomicReference<>();
+        AtomicReference<String> sentSignature = new AtomicReference<>();
+
+        bank.expect(requestTo("http://bank.test/api/psp/payment-forms/status"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header(HmacSigner.TIMESTAMP_HEADER, String.valueOf(NOW.getEpochSecond())))
+                .andExpect(request -> {
+                    sentBody.set(((MockClientHttpRequest) request).getBodyAsString());
+                    sentSignature.set(request.getHeaders().getFirst(HmacSigner.SIGNATURE_HEADER));
+                })
+                .andRespond(withStatus(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body("""
+                        {"paymentId":"100007","merchantId":"PARKING-001","stan":17,
+                         "pspTimestamp":"2026-12-05T11:59:59.123Z","status":"SUCCEEDED",
+                         "globalTransactionId":"07222af3-24f7-4e74-b51a-44de9670463d",
+                         "acquirerTimestamp":"2026-12-05T12:03:41.512345Z"}
+                        """));
+
+        BankPaymentResult result = client.status("PARKING-001", 17, Instant.parse("2026-12-05T11:59:59.123Z"));
+
+        bank.verify();
+        assertThat(sentSignature.get()).isEqualTo(new HmacSigner(SECRET).signPost("/api/psp/payment-forms/status",
+                String.valueOf(NOW.getEpochSecond()), sentBody.get()));
+        assertThat(sentBody.get()).isEqualTo(
+                "{\"merchantId\":\"PARKING-001\",\"stan\":17,\"pspTimestamp\":\"2026-12-05T11:59:59.123Z\"}");
+        assertThat(result.status()).isEqualTo("SUCCEEDED");
+        assertThat(result.globalTransactionId()).isEqualTo("07222af3-24f7-4e74-b51a-44de9670463d");
+        assertThat(result.acquirerTimestamp()).isEqualTo(Instant.parse("2026-12-05T12:03:41.512345Z"));
+    }
+
+    @Test
+    void statusOfUnknownFormIsNotFound() {
+        bank.expect(requestTo("http://bank.test/api/psp/payment-forms/status"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                        .body("{\"status\":404,\"detail\":\"Payment not found\"}"));
+
+        assertThatThrownBy(() -> client.status("PARKING-001", 99, NOW))
+                .isInstanceOf(HttpClientErrorException.NotFound.class);
+    }
+
+    @Test
     void bankRejectionIsPropagated() {
         bank.expect(requestTo("http://bank.test/api/psp/payment-forms"))
                 .andRespond(withStatus(HttpStatus.UNAUTHORIZED).contentType(MediaType.APPLICATION_PROBLEM_JSON)

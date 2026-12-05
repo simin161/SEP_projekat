@@ -19,6 +19,7 @@ import java.time.Instant;
 public class RestBankClient implements BankClient {
 
     static final String CREATE_FORM_PATH = "/api/psp/payment-forms";
+    static final String STATUS_PATH = "/api/psp/payment-forms/status";
 
     private final RestClient restClient;
     private final HmacSigner signer;
@@ -34,22 +35,28 @@ public class RestBankClient implements BankClient {
 
     @Override
     public BankCreateFormResponse createForm(BankCreateFormRequest request) {
-        String body = jsonMapper.writeValueAsString(request);
-        String timestamp = String.valueOf(clock.instant().getEpochSecond());
-
-        return restClient.post()
-                .uri(CREATE_FORM_PATH)
-                .contentType(MediaType.APPLICATION_JSON)
-                .header(HmacSigner.TIMESTAMP_HEADER, timestamp)
-                .header(HmacSigner.SIGNATURE_HEADER, signer.signPost(CREATE_FORM_PATH, timestamp, body))
-                .body(body)
-                .retrieve()
-                .body(BankCreateFormResponse.class);
+        return signedPost(CREATE_FORM_PATH, jsonMapper.writeValueAsString(request), BankCreateFormResponse.class);
     }
 
     @Override
     public BankPaymentResult status(String merchantId, long stan, Instant pspTimestamp) {
-        // Korak 6: POST /api/psp/payment-forms/status, isti potpis kao createForm.
-        throw new UnsupportedOperationException("Bank status call is implemented in step 6");
+        String body = jsonMapper.writeValueAsString(new StatusRequest(merchantId, stan, pspTimestamp));
+        return signedPost(STATUS_PATH, body, BankPaymentResult.class);
+    }
+
+    private <T> T signedPost(String path, String body, Class<T> responseType) {
+        String timestamp = String.valueOf(clock.instant().getEpochSecond());
+        return restClient.post()
+                .uri(path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(HmacSigner.TIMESTAMP_HEADER, timestamp)
+                .header(HmacSigner.SIGNATURE_HEADER, signer.signPost(path, timestamp, body))
+                .body(body)
+                .retrieve()
+                .body(responseType);
+    }
+
+    /** Telo za POST /api/psp/payment-forms/status (banka-api-za-plugin.md, sekcija 5). */
+    record StatusRequest(String merchantId, long stan, Instant pspTimestamp) {
     }
 }
