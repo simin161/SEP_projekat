@@ -25,6 +25,7 @@ class SecurityConfig {
                         .requestMatchers("/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/mobile/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/psp/payment-forms").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/psp/payment-forms/status").permitAll()
                         // Stranica za unos kartice (pregledac kupca, bez tokena; pristup stiti potpisan link)
                         .requestMatchers(HttpMethod.GET, "/pay/card/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/pay/card/*").permitAll()

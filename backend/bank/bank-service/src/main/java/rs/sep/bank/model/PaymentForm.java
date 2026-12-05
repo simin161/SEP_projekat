@@ -69,6 +69,18 @@ public class PaymentForm {
     @Column(columnDefinition = "text")
     private String qrPayload;
 
+    @Column(length = 2048)
+    private String returnUrl;
+
+    @Column(precision = 14, scale = 2)
+    private BigDecimal originalAmount;
+
+    @Column(length = 3)
+    private String originalCurrency;
+
+    @Column(precision = 14, scale = 6)
+    private BigDecimal fxRate;
+
     @Column(nullable = false)
     private Instant expiresAt;
 

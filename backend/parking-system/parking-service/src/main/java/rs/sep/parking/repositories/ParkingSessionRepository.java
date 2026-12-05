@@ -1,10 +1,14 @@
 package rs.sep.parking.repositories;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import rs.sep.parking.model.ParkingSession;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public interface ParkingSessionRepository extends JpaRepository<ParkingSession, UUID> {
@@ -17,4 +21,18 @@ public interface ParkingSessionRepository extends JpaRepository<ParkingSession, 
         AND s.endAt > :now
 """)
     boolean existsActiveForVehicle(UUID vehicleId, Instant now);
+
+    @EntityGraph(attributePaths = {"zone", "vehicle"})
+    @Query("""
+        SELECT s
+        FROM ParkingSession s
+        WHERE s.userId = :userId
+        AND s.status = rs.sep.parking.model.enums.SessionStatus.ACTIVE
+        AND s.endAt > :now
+        ORDER BY s.endAt
+""")
+    List<ParkingSession> findActive(UUID userId, Instant now);
+
+    @EntityGraph(attributePaths = {"zone", "vehicle"})
+    Page<ParkingSession> findAllByUserIdOrderByStartAtDesc(UUID userId, Pageable pageable);
 }

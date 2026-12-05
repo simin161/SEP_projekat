@@ -29,6 +29,7 @@ public record ZoneResponse(UUID id,
     }
 
     public record RuleResponse(int minParkingMinutes,
+                               int maxParkingMinutes,
                                int parkingStepMinutes,
                                boolean extensionsAllowed,
                                Integer maxExtensionCount,
@@ -36,6 +37,7 @@ public record ZoneResponse(UUID id,
 
         public static RuleResponse from(ZoneRule rule) {
             return new RuleResponse(rule.getMinParkingMinutes(),
+                    rule.getMaxParkingMinutes(),
                     rule.getParkingStepMinutes(),
                     rule.isExtensionsAllowed(),
                     rule.getMaxExtensionCount(),

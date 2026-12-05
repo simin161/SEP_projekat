@@ -70,6 +70,7 @@ class ZoneControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].code").value("Z1"))
                 .andExpect(jsonPath("$[0].rule.minParkingMinutes").value(15))
+                .andExpect(jsonPath("$[0].rule.maxParkingMinutes").value(60))
                 .andExpect(jsonPath("$[0].tariffs[0].pricePerHour").value(120.00))
                 // Times are "HH:mm", not "07:00:00".
                 .andExpect(content().string(containsString("\"07:00\"")));
@@ -252,7 +253,7 @@ class ZoneControllerTest {
 
     private static ZoneResponse zoneZ1() {
         return new ZoneResponse(UUID.randomUUID(), "Z1", "Ekstra zona – Centar", "Centar, Novi Sad", "RSD",
-                new RuleResponse(15, 15, false, 0, 0),
+                new RuleResponse(15, 60, 15, false, 0, 0),
                 List.of(new TariffResponse(LocalTime.of(7, 0), LocalTime.of(21, 0), new BigDecimal("120.00"))));
     }
 }

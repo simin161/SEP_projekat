@@ -16,6 +16,8 @@ import rs.sep.bank.model.enums.TransactionType;
 import rs.sep.bank.repository.BankAccountRepository;
 import rs.sep.bank.repository.BankTransactionRepository;
 import rs.sep.bank.repository.PaymentFormRepository;
+import org.springframework.context.ApplicationEventPublisher;
+import rs.sep.bank.dto.PaymentCallbackDTO;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -29,6 +31,7 @@ public class PaymentProcessingService {
     private final PaymentFormRepository paymentFormRepository;
     private final BankTransactionRepository bankTransactionRepository;
     private final Clock clock;
+    private final ApplicationEventPublisher eventPublisher;
 
     public void checkForm(PaymentForm form, PaymentMethod method) {
         if (form.getMethod() != method) {
@@ -49,18 +52,7 @@ public class PaymentProcessingService {
 
         boolean reserved = bankAccountRepository.reserve(account.getId(), form.getAmount()) == 1;
         if (!reserved) {
-            BankTransaction failed = bankTransactionRepository.save(BankTransaction.builder()
-                    .paymentForm(form)
-                    .type(TransactionType.RESERVATION)
-                    .status(TransactionStatus.FAILED)
-                    .account(account)
-                    .card(card)
-                    .amount(form.getAmount())
-                    .currency(form.getCurrency())
-                    .failureReason("Insufficient funds")
-                    .build());
-            return new PaymentResultDTO(paymentId, failed.getId(), "FAILED",
-                    form.getAmount(), form.getCurrency(), "Insufficient funds");
+            return fail(form, account, card, "Insufficient funds");
         }
 
         boolean markedUsed = paymentFormRepository.markUsed(paymentId, now) == 1;
@@ -68,6 +60,7 @@ public class PaymentProcessingService {
             throw new PaymentException("Payment is already completed or expired");
         }
 
+        String globalTransactionId = UUID.randomUUID().toString();
         BankTransaction succeeded = bankTransactionRepository.save(BankTransaction.builder()
                 .paymentForm(form)
                 .type(TransactionType.RESERVATION)
@@ -76,11 +69,52 @@ public class PaymentProcessingService {
                 .card(card)
                 .amount(form.getAmount())
                 .currency(form.getCurrency())
-                .globalTransactionId(UUID.randomUUID().toString())
+                .globalTransactionId(globalTransactionId)
                 .acquirerTimestamp(now)
                 .build());
 
+        eventPublisher.publishEvent(callback(form, "SUCCEEDED", globalTransactionId, now));
+
         return new PaymentResultDTO(paymentId, succeeded.getId(), "SUCCEEDED",
                 form.getAmount(), form.getCurrency(), "Payment successful");
+    }
+
+    @Transactional
+    public PaymentResultDTO fail(PaymentForm form, BankAccount account, Card card, String reason) {
+        String paymentId = form.getPaymentId();
+
+        boolean markedUsed = paymentFormRepository.markUsed(paymentId, clock.instant()) == 1;
+        if (!markedUsed) {
+            throw new PaymentException("Payment is already completed or expired");
+        }
+
+        BankTransaction failed = bankTransactionRepository.save(BankTransaction.builder()
+                .paymentForm(form)
+                .type(TransactionType.RESERVATION)
+                .status(TransactionStatus.FAILED)
+                .account(account)
+                .card(card)
+                .amount(form.getAmount())
+                .currency(form.getCurrency())
+                .failureReason(reason)
+                .build());
+
+        eventPublisher.publishEvent(callback(form, "FAILED", null, null));
+
+        return new PaymentResultDTO(paymentId, failed.getId(), "FAILED",
+                form.getAmount(), form.getCurrency(), reason);
+    }
+
+    private PaymentCallbackDTO callback(PaymentForm form, String status,
+                                        String globalTransactionId, Instant acquirerTimestamp) {
+        return new PaymentCallbackDTO(
+                form.getPaymentId(),
+                form.getMerchant().getMerchantId(),
+                form.getStan(),
+                form.getPspTimestamp(),
+                status,
+                globalTransactionId,
+                acquirerTimestamp
+        );
     }
 }

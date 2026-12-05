@@ -7,6 +7,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.quality.Strictness;
+import rs.sep.parking.common.constants.StatusReasons;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import rs.sep.parking.config.ParkingProperties;
 import rs.sep.parking.dto.ParkingOrderRequest;
 import rs.sep.parking.dto.ParkingOrderResponse;
@@ -19,6 +24,7 @@ import rs.sep.parking.model.Vehicle;
 import rs.sep.parking.model.Zone;
 import rs.sep.parking.model.enums.OrderStatus;
 import rs.sep.parking.model.enums.OrderType;
+import rs.sep.parking.model.enums.StatusEntityType;
 import rs.sep.parking.repositories.ParkingOrderRepository;
 import rs.sep.parking.repositories.ParkingSessionRepository;
 import rs.sep.parking.repositories.VehicleRepository;
@@ -30,6 +36,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -72,6 +79,9 @@ class ParkingOrderServiceTest {
     @Mock
     ZoneService zoneService;
 
+    @Mock
+    StatusHistoryService statusHistoryService;
+
     ParkingOrderService service;
 
     private Vehicle anasVehicle;
@@ -82,7 +92,7 @@ class ParkingOrderServiceTest {
         service = new ParkingOrderService(parkingOrderRepository, parkingSessionRepository, vehicleRepository,
                 zoneRepository, zoneService,
                 new ParkingProperties(ZoneId.of("Europe/Belgrade"), Duration.ofMinutes(15)),
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                Clock.fixed(NOW, ZoneOffset.UTC), statusHistoryService);
 
         anasVehicle = entity(Vehicle.class);
         given(anasVehicle.getId()).willReturn(VEHICLE_ID);
@@ -150,6 +160,7 @@ class ParkingOrderServiceTest {
 
         ParkingOrderResponse response = service.create(request(60), ANA);
 
+        assertThat(response.type()).isEqualTo(OrderType.INITIAL);
         assertThat(response.status()).isEqualTo(OrderStatus.PENDING_PAYMENT);
         assertThat(response.zoneId()).isEqualTo(G1);
         assertThat(response.zoneName()).isEqualTo("Garaža Spens");
@@ -159,6 +170,7 @@ class ParkingOrderServiceTest {
         assertThat(response.amount()).isEqualTo(new BigDecimal("100.00"));
         assertThat(response.currency()).isEqualTo("RSD");
         assertThat(response.expiresAt()).isEqualTo(NOW.plus(Duration.ofMinutes(15)));
+        assertThat(response.sessionId()).isNull();
     }
 
     @Test
@@ -173,6 +185,81 @@ class ParkingOrderServiceTest {
         verify(zoneService).quote(G1, 60, NOW);
     }
 
+    @Test
+    void creationStartsTheStatusTrail() {
+        givenOwnVehicleNotParked();
+        givenQuote("100.00", "RSD");
+        givenSaveReturnsOrder();
+
+        service.create(request(60), ANA);
+
+        ParkingOrder saved = savedOrder();
+        verify(statusHistoryService).recordPaymentStatusChange(StatusEntityType.ORDER, saved.getId(), null, OrderStatus.PENDING_PAYMENT,
+                StatusReasons.CREATED);
+    }
+
+    // --- payment history ---
+
+    @Test
+    void listReturnsOrdersOfTheUserWithPageInfo() {
+        Pageable pageable = PageRequest.of(1, 1);
+        ParkingOrder unpaid = ParkingOrder.builder()
+                .userId(ANA)
+                .vehicle(anasVehicle)
+                .zone(g1)
+                .type(OrderType.INITIAL)
+                .status(OrderStatus.EXPIRED)
+                .durationMin(60)
+                .amount(new BigDecimal("100.00"))
+                .currency("RSD")
+                .build();
+        given(parkingOrderRepository.findAllByUserIdOrderByCreatedAtDesc(ANA, pageable))
+                .willReturn(new PageImpl<>(List.of(unpaid), pageable, 3));
+
+        Page<ParkingOrderResponse> page = service.list(ANA, pageable);
+
+        assertThat(page.getTotalElements()).isEqualTo(3);
+        assertThat(page.getNumber()).isEqualTo(1);
+        ParkingOrderResponse response = page.getContent().getFirst();
+        assertThat(response.status()).isEqualTo(OrderStatus.EXPIRED);
+        assertThat(response.zoneName()).isEqualTo("Garaža Spens");
+        assertThat(response.plateNumber()).isEqualTo("NS123AB");
+        assertThat(response.sessionId()).isNull();
+    }
+
+    // --- return from payment ---
+
+    @Test
+    void getByPaymentReturnsOwnOrder() {
+        ParkingOrder order = ParkingOrder.builder()
+                .userId(ANA)
+                .vehicle(anasVehicle)
+                .zone(g1)
+                .type(OrderType.INITIAL)
+                .status(OrderStatus.COMPLETED)
+                .durationMin(60)
+                .amount(new BigDecimal("100.00"))
+                .currency("RSD")
+                .pspPaymentId("p-1")
+                .build();
+        given(parkingOrderRepository.findByPspPaymentIdAndUserId("p-1", ANA)).willReturn(Optional.of(order));
+
+        ParkingOrderResponse response = service.getByPayment(ANA, "p-1");
+
+        assertThat(response.status()).isEqualTo(OrderStatus.COMPLETED);
+        assertThat(response.zoneName()).isEqualTo("Garaža Spens");
+        assertThat(response.plateNumber()).isEqualTo("NS123AB");
+    }
+
+    @Test
+    void getByPaymentOfOtherUserIsNotFound() {
+        given(parkingOrderRepository.findByPspPaymentIdAndUserId("p-1", ANA)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getByPayment(ANA, "p-1"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Order not found");
+    }
+
     // --- rejections: nothing is saved ---
 
     @Test
@@ -183,7 +270,7 @@ class ParkingOrderServiceTest {
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Vehicle not found");
 
-        verifyNoInteractions(parkingSessionRepository, zoneService, parkingOrderRepository);
+        verifyNoInteractions(parkingSessionRepository, zoneService, parkingOrderRepository, statusHistoryService);
     }
 
     @Test
@@ -195,7 +282,7 @@ class ParkingOrderServiceTest {
                 .isInstanceOf(DuplicateFoundException.class)
                 .hasMessage("Vehicle NS123AB already has an active parking session.");
 
-        verifyNoInteractions(zoneService, parkingOrderRepository);
+        verifyNoInteractions(zoneService, parkingOrderRepository, statusHistoryService);
     }
 
     @Test
