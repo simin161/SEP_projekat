@@ -184,7 +184,8 @@ Pravila:
 ## 4. (rezerva) PSP → plug-in: stanje pokušaja
 
 `GET /api/v1/attempts/{attemptId}` sa HMAC zaglavljima (sekcija 2).
-Odgovor `200`: isti oblik kao Kafka poruka, `status` može biti i `PENDING`; nepoznat → `404`.
+Odgovor `200`: isti oblik kao Kafka poruka, ali bez `eventId` i `occurredAt`; `status` može biti i
+`PENDING` (ishod još nije poznat, uključujući slučaj kad banka trenutno ne odgovara); nepoznat → `404`.
 Služi za checkout stranicu posle povratka sa kartice i za ručno testiranje bez Kafke.
 
 ## 5. Šta treba da se potvrdi (pitanja za Vasilija)
