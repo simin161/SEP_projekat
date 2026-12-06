@@ -47,6 +47,7 @@ Grana: `feature/card-payment` = `origin/master` (do `4bcede5`) + dokumenti u `do
 | 4 | **gotovo**: `POST /api/v1/bank/callbacks`; callback se potvrđuje potpisanim statusom u banci (callback nije potpisan); inbox + uslovni prelaz + outbox u jednoj transakciji; `RestBankClient.status()` urađen ovde (iz koraka 6); plug-in 48/48; ručno: marko SUCCEEDED, petar FAILED, lažni callback ne menja stanje |
 | 5 | **gotovo**: `OutboxPublisher` (svake 1 s, `FOR UPDATE SKIP LOCKED`, ključ `attemptId`, `acks=all`, idempotentni producer); plug-in 53/53; ručno: poruke u temi, pad Kafke ne utiče na plaćanje, poruka ode kad se Kafka vrati |
 | 6 | **gotovo**: `Reconciler` (svakih 30 s, `SKIP LOCKED` + `next_check_at`, ishod kroz isti `apply` kao callback; 404 posle 20 min → FAILED; `ERROR` nije automatski konačan); plug-in 62/62; ručno: izgubljen callback (plug-in ugašen) → SUCCEEDED, istekla forma → EXPIRED, oba u Kafki |
+| 7 | **gotovo**: `CardCrypto` (PAN AES-256-GCM sa nasumičnim IV, `pan_hash` = HMAC-SHA256, CVV izveden HMAC-om i nikad sačuvan, tri odvojena ključa); banka 71/71 (openssl vektori); ručno: `DemoCardSeeder` ubacuje 4 kartice, PAN nije čitljiv u bazi, restart bez duplikata |
 
 ## Redosled
 
