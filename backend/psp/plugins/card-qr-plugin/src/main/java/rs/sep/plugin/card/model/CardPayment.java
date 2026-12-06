@@ -65,6 +65,14 @@ public class CardPayment {
     @Column(columnDefinition = "text")
     private String qrPayload;
 
+    /** QR kao PNG (Base64) od banke, da ponovljen zahtev vrati isti odgovor. */
+    @Column(columnDefinition = "text")
+    private String qrImage;
+
+    /** Samo za CARD: kuda banka vraca kupca posle placanja. */
+    @Column(length = 2048)
+    private String returnUrl;
+
     private Instant expiresAt;
 
     @Enumerated(EnumType.STRING)
@@ -75,6 +83,9 @@ public class CardPayment {
     private String globalTransactionId;
 
     private Instant acquirerTimestamp;
+
+    /** Reconciler: najranije sledece pitanje banci (null = cim pokusaj bude dovoljno star). */
+    private Instant nextCheckAt;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

@@ -50,12 +50,7 @@ public class DemoCardSeeder implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         // Lokalni demo: linkovi sa tokenom za demo forme iz V10, da bi stranica mogla da se proba bez PSP-a.
         DEMO_FORMS.forEach(id -> log.info("Demo card payment link {}: {}", id, cardFormHandler.paymentUrl(id)));
-        try {
-            transactionTemplate.executeWithoutResult(status -> CARDS.forEach(this::insertIfMissing));
-        } catch (UnsupportedOperationException e) {
-            log.warn("Demo cards skipped: CardCrypto is not implemented yet ({})", e.getMessage());
-            return;
-        }
+        transactionTemplate.executeWithoutResult(status -> CARDS.forEach(this::insertIfMissing));
         // Lokalni demo: javni test brojevi i CVV koji banka racuna za njih (pravi podaci se nikad ne loguju).
         for (DemoCard card : CARDS) {
             log.info("Demo card {} {} exp {}/{} cvv {} status {}", card.pan(), card.holderName(),

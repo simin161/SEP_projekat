@@ -20,7 +20,8 @@
     </div>
 
     <p class="notice" th:text="${result.message()}">Payment successful</p>
-    <!-- TODO(student 2): kad banka dobije returnUrl od PSP-a, ovde ide redirect nazad na PSP. -->
+    <!-- Nazad na checkout PSP-a; ishod PSP dobija od banke (callback), ne preko ovog linka. -->
+    <a th:if="${form.returnUrl() != null}" th:href="${form.returnUrl()}" class="button" id="return-link">Back to merchant</a>
 </main>
 </body>
 </html>

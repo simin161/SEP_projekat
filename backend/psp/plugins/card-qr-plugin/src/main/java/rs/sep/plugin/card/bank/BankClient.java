@@ -8,6 +8,9 @@ public interface BankClient {
     /** Korak 3: banka pravi formu i vraca PAYMENT_ID i PAYMENT_URL (ili QR). */
     BankCreateFormResponse createForm(BankCreateFormRequest request);
 
-    /** Status kad callback ne stigne: po MERCHANT_ID + STAN + PSP_TIMESTAMP. */
+    /**
+     * Status u banci po MERCHANT_ID + STAN + PSP_TIMESTAMP: potvrda callback-a i reconciler.
+     * Nepoznata forma = HttpClientErrorException.NotFound.
+     */
     BankPaymentResult status(String merchantId, long stan, Instant pspTimestamp);
 }
