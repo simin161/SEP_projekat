@@ -1,6 +1,7 @@
 package rs.sep.plugin.card.service;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -49,6 +50,8 @@ public class Reconciler {
                            Duration alertAfter) {
     }
 
+    // Dva konstruktora: Spring mora da zna koji je njegov (drugi je za testove, sa gotovim Settings).
+    @Autowired
     public Reconciler(CardPaymentRepository payments, BankClient bankClient, PaymentResultService resultService,
                       PlatformTransactionManager transactionManager, Clock clock,
                       @Value("${sep.reconciler.min-age:60s}") Duration minAge,
