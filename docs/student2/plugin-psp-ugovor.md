@@ -190,6 +190,18 @@ Odgovor `200`: isti oblik kao Kafka poruka, ali bez `eventId` i `occurredAt`; `s
 `PENDING` (ishod još nije poznat, uključujući slučaj kad banka trenutno ne odgovara); nepoznat → `404`.
 Služi za checkout stranicu posle povratka sa kartice i za ručno testiranje bez Kafke.
 
+### 4.1 Registar plug-inova: `GET /capabilities`
+
+Ugovor iz psp-core (`PluginCapabilitiesClient`, tara): PSP zove `GET {baseUrl}/capabilities` **bez
+potpisa** pri registraciji plug-ina. Plug-in odgovara (od 6. 12.):
+```json
+{"methods":["CARD","IPS_QR"],"currencies":["RSD","EUR","USD"],"version":"0.1.0"}
+```
+U `psp_db` je plug-in već upisan seed-om (`V2__seed_payment_methods.sql`: `card-qr`,
+`http://localhost:8083`, iste metode i valute), pa registracija preko API-ja lokalno nije potrebna.
+Valute: za QR banka preračunava EUR/USD u RSD; za karticu račun kartice mora biti u valuti plaćanja
+(demo kartice su RSD).
+
 ## 5. Šta treba da se potvrdi (pitanja za Vasilija)
 
 1. HMAC iz sekcije 2 i poseban ključ PSP ↔ plug-in — ok?
@@ -207,6 +219,9 @@ Služi za checkout stranicu posle povratka sa kartice i za ručno testiranje bez
 | 4–5 | callback banke + Kafka poruka | PSP dobija rezultat, webhook parkingu |
 | 6 | reconciler | rezultat stiže i kad callback izostane |
 | 7–8 | plaćanje karticom u banci | ceo tok za karticu |
+| 9 | `/capabilities`, demo skript `demo/psp-sim.ps1`, uputstvo [`demo-e2e.md`](demo-e2e.md) | proba bez svog PSP-a, pa isto sa svojim |
+
+**Stanje 6. 12.: koraci 2–9 su gotovi** na `feature/card-payment` (plug-in 64 testa, banka 87).
 
 Do koraka 3 PSP može da radi sa lažnim plug-inom koji vraća odgovor iz 1.2, a rezultat može da
 se pošalje ručno u Kafku:
