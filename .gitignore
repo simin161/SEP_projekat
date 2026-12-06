@@ -24,3 +24,7 @@ Thumbs.db
 
 # Build check output
 build.log
+
+# Frontend (parking-web)
+frontend/parking-web/node_modules/
+frontend/parking-web/dist/
