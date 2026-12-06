@@ -1,0 +1,35 @@
+@baseUrl = http://localhost:8082
+
+### Needs a FULL super admin token in {{token}} (run login + login/mfa from admin-merchants.http first).
+### A plug-in must answer GET {baseUrl}/capabilities with {"methods":[...],"currencies":[...],"version":"..."}.
+
+### All plug-ins with the methods they serve
+GET {{baseUrl}}/api/admin/plugins
+Authorization: Bearer {{token}}
+
+### This instance's in-memory registry (instanceId, loadedAt, plug-ins); compare two instances after a change
+GET {{baseUrl}}/api/admin/plugins/registry
+Authorization: Bearer {{token}}
+
+### Register a plug-in (201 when it answers /capabilities correctly; 422 plugin.unreachable when it is down)
+POST {{baseUrl}}/api/admin/plugins
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"code": "payoneer", "baseUrl": "http://localhost:8099"}
+
+> {% client.global.set("pluginId", response.body.id); %}
+
+### Disable it (its methods disappear from checkout and cannot be switched on)
+PUT {{baseUrl}}/api/admin/plugins/{{pluginId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"status": "DISABLED"}
+
+### Enable it again
+PUT {{baseUrl}}/api/admin/plugins/{{pluginId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"status": "ACTIVE"}

@@ -6,9 +6,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.sep.psp.dto.request.CreateMerchantRequest;
+import rs.sep.psp.dto.request.MerchantSettingsRequest;
+import rs.sep.psp.dto.response.ApiKeyResponse;
 import rs.sep.psp.dto.response.CreateMerchantResponse;
 import rs.sep.psp.dto.response.MerchantResponse;
 import rs.sep.psp.exception.ConflictException;
+import rs.sep.psp.exception.ForbiddenException;
 import rs.sep.psp.exception.NotFoundException;
 import rs.sep.psp.model.Merchant;
 import rs.sep.psp.model.PspUser;
@@ -95,6 +98,48 @@ public class MerchantService {
                     id.toString(), AuditResult.SUCCESS, sourceIp, Map.of("from", previous.name(), "to", status.name()));
         }
         return MerchantResponse.from(merchant);
+    }
+
+    @Transactional(readOnly = true)
+    public MerchantResponse profile(UUID merchantId) {
+        return MerchantResponse.from(loadNotSuspended(merchantId));
+    }
+
+    @Transactional
+    public MerchantResponse updateSettings(UUID merchantId, MerchantSettingsRequest request, CurrentUser actor,
+                                           String sourceIp) {
+        Merchant merchant = loadNotSuspended(merchantId);
+        merchant.setWebhookUrl(request.webhookUrl());
+        merchant.setSuccessUrl(request.successUrl());
+        merchant.setFailedUrl(request.failedUrl());
+        merchant.setErrorUrl(request.errorUrl());
+        auditService.log(actor.userId(), ActorType.USER, AuditAction.MERCHANT_SETTINGS_UPDATED, MERCHANT_ENTITY,
+                merchantId.toString(), AuditResult.SUCCESS, sourceIp, null);
+        return MerchantResponse.from(merchant);
+    }
+
+    @Transactional
+    public ApiKeyResponse rotateApiKey(UUID merchantId, CurrentUser actor, String sourceIp) {
+        Merchant merchant = merchantRepository.findByIdForUpdate(merchantId)
+                .orElseThrow(() -> new NotFoundException(MERCHANT_ENTITY));
+        requireNotSuspended(merchant);
+        String apiSecret = tokenGenerator.apiSecret();
+        merchant.setApiSecretEnc(encryptionService.encrypt(apiSecret));
+        auditService.log(actor.userId(), ActorType.USER, AuditAction.API_KEY_ROTATED, MERCHANT_ENTITY,
+                merchantId.toString(), AuditResult.SUCCESS, sourceIp, null);
+        return new ApiKeyResponse(merchant.getMerchantId(), apiSecret);
+    }
+
+    private Merchant loadNotSuspended(UUID id) {
+        Merchant merchant = load(id);
+        requireNotSuspended(merchant);
+        return merchant;
+    }
+
+    private static void requireNotSuspended(Merchant merchant) {
+        if (merchant.getStatus() == MerchantStatus.SUSPENDED) {
+            throw ForbiddenException.merchantSuspended();
+        }
     }
 
     private Merchant load(UUID id) {
