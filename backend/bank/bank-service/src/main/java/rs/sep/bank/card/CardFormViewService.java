@@ -8,6 +8,8 @@ import rs.sep.bank.model.enums.PaymentFormStatus;
 import rs.sep.bank.model.enums.PaymentMethod;
 import rs.sep.bank.repository.PaymentFormRepository;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Clock;
 import java.util.Optional;
 
@@ -33,7 +35,26 @@ public class CardFormViewService {
                 form.getAmount(),
                 form.getCurrency(),
                 form.getExpiresAt(),
-                stateOf(form));
+                stateOf(form),
+                safeReturnUrl(form.getReturnUrl()));
+    }
+
+    /**
+     * returnUrl stize od PSP-a (potpisan zahtev), ali ide u href na nasoj stranici: dozvoljen je samo
+     * http(s), da npr. "javascript:..." nikad ne postane link.
+     */
+    static String safeReturnUrl(String returnUrl) {
+        if (returnUrl == null || returnUrl.isBlank()) {
+            return null;
+        }
+        try {
+            URI uri = new URI(returnUrl.trim());
+            String scheme = uri.getScheme();
+            boolean web = "https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme);
+            return web && uri.getHost() != null ? uri.toString() : null;
+        } catch (URISyntaxException e) {
+            return null;
+        }
     }
 
     private CardFormView.State stateOf(PaymentForm form) {

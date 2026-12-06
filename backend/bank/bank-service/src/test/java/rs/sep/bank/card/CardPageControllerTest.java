@@ -70,7 +70,7 @@ class CardPageControllerTest {
 
     private static CardFormView view(CardFormView.State state) {
         return new CardFormView(PAYMENT_ID, "PARKING SERVIS DOO", new BigDecimal("1350.50"), "RSD",
-                Instant.now().plusSeconds(600), state);
+                Instant.now().plusSeconds(600), state, "https://localhost:5173/checkout/abc");
     }
 
     private String token() {
@@ -150,7 +150,8 @@ class CardPageControllerTest {
                         .param("expiry", "12/29")
                         .param("securityCode", "123"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Payment successful")));
+                .andExpect(content().string(containsString("Payment successful")))
+                .andExpect(content().string(containsString("href=\"https://localhost:5173/checkout/abc\"")));
 
         verify(cardPaymentService).pay(eq(PAYMENT_ID), any());
     }
