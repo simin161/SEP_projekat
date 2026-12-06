@@ -41,6 +41,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments").permitAll()
+                        .requestMatchers("/checkout.html").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/checkout/**").permitAll()
                         .requestMatchers("/api/auth/**").authenticated()
                         .requestMatchers("/api/admin/**").hasRole(Role.SUPER_ADMIN.name())
                         .requestMatchers("/api/merchant/**").hasRole(Role.MERCHANT_ADMIN.name())
