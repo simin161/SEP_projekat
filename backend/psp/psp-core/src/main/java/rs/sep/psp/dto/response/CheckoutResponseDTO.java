@@ -9,6 +9,8 @@ public record CheckoutResponseDTO(
         String currency,
         String status,
         Instant expiresAt,
-        List<CheckoutMethodDTO> methods
+        List<CheckoutMethodDTO> methods,
+        String lastAttemptStatus,
+        String successUrl
 ) {
 }

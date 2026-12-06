@@ -96,13 +96,20 @@ public class PaymentService {
             methods.add(new CheckoutMethodDTO(mm.getMethod().getCode(), mm.getMethod().getName()));
         }
 
+        String lastAttemptStatus = paymentAttemptRepository
+                .findFirstByPaymentIdOrderByCreatedAtDesc(payment.getId())
+                .map(a -> a.getStatus().name())
+                .orElse(null);
+
         return Optional.of(new CheckoutResponseDTO(
                 payment.getId().toString(),
                 payment.getAmount().toPlainString(),
                 payment.getCurrency(),
                 payment.getStatus().name(),
                 payment.getExpiresAt(),
-                methods
+                methods,
+                lastAttemptStatus,
+                payment.getMerchant().getSuccessUrl()
         ));
     }
 
