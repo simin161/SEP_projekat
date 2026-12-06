@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PSP payment</title>
+</head>
+<body>
+<h1>Payment</h1>
+<p id="amount">Loading...</p>
+<div id="methods"></div>
+<p id="message"></p>
+
+<script>
+    const paymentId = new URLSearchParams(window.location.search).get('paymentId');
+
+    async function load() {
+        const response = await fetch('/api/checkout/' + paymentId);
+        if (!response.ok) {
+            document.getElementById('amount').textContent = 'Payment not found';
+            return;
+        }
+        const checkout = await response.json();
+
+        document.getElementById('amount').textContent = checkout.amount + ' ' + checkout.currency;
+
+        if (checkout.status !== 'PENDING') {
+            document.getElementById('message').textContent = 'Payment is ' + checkout.status;
+            return;
+        }
+
+        for (const method of checkout.methods) {
+            const button = document.createElement('button');
+            button.textContent = method.name;
+            button.onclick = () => choose(method.code);
+            document.getElementById('methods').appendChild(button);
+        }
+    }
+
+    function choose(code) {
+        document.getElementById('message').textContent = 'Chosen: ' + code;
+    }
+
+    load();
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+@baseUrl = http://localhost:8082
+
+### Merchant admin logs in (use the password set after the temporary one)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email": "parking-admin@example.com", "password": "ShopPassword2026"}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Second factor: the merchant account's code from the authenticator app (expect next FULL)
+POST {{baseUrl}}/api/auth/login/mfa
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"code": "000000"}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Own profile (merchant id comes from the session, never from the URL)
+GET {{baseUrl}}/api/merchant/profile
+Authorization: Bearer {{token}}
+
+### Own methods with the active flag and the bank merchant id set by the PSP admin
+GET {{baseUrl}}/api/merchant/methods
+Authorization: Bearer {{token}}
+
+### Turn CARD on (409 method.notConfigured until the admin sets its bank merchant id)
+PUT {{baseUrl}}/api/merchant/methods/CARD
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"active": true}
+
+### Turn IPS_QR on
+PUT {{baseUrl}}/api/merchant/methods/IPS_QR
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"active": true}
+
+### Turn CARD off (works while IPS_QR stays on)
+PUT {{baseUrl}}/api/merchant/methods/CARD
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"active": false}
+
+### Turn IPS_QR off too (expect 409 method.lastActive)
+PUT {{baseUrl}}/api/merchant/methods/IPS_QR
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"active": false}
+
+### Update own URLs
+PUT {{baseUrl}}/api/merchant/settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "webhookUrl": "http://localhost:8081/api/webhooks/psp",
+  "successUrl": "http://localhost:5173/payment/success",
+  "failedUrl": "http://localhost:5173/payment/failed",
+  "errorUrl": "http://localhost:5173/payment/error"
+}
+
+### Rotate the API secret (new secret shown once; the old one stops working)
+POST {{baseUrl}}/api/merchant/api-key/rotate
+Authorization: Bearer {{token}}

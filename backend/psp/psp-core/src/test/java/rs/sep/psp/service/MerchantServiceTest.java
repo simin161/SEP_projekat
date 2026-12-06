@@ -5,8 +5,11 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import rs.sep.psp.dto.request.CreateMerchantRequest;
+import rs.sep.psp.dto.request.MerchantSettingsRequest;
+import rs.sep.psp.dto.response.ApiKeyResponse;
 import rs.sep.psp.dto.response.CreateMerchantResponse;
 import rs.sep.psp.exception.ConflictException;
+import rs.sep.psp.exception.ForbiddenException;
 import rs.sep.psp.exception.NotFoundException;
 import rs.sep.psp.model.BaseEntity;
 import rs.sep.psp.model.Merchant;
@@ -129,6 +132,48 @@ class MerchantServiceTest {
         assertThatThrownBy(() -> service.get(id))
                 .isInstanceOf(NotFoundException.class)
                 .hasFieldOrPropertyWithValue("code", "merchant.notFound");
+    }
+
+    @Test
+    void rotatingTheApiKeyReturnsANewSecretOnceAndStoresItEncrypted() {
+        Merchant merchant = withId(Merchant.builder().merchantId("MER-X").apiSecretEnc(new byte[]{1}).build());
+        given(merchantRepository.findByIdForUpdate(merchant.getId())).willReturn(Optional.of(merchant));
+        given(tokenGenerator.apiSecret()).willReturn("new-secret");
+        given(encryptionService.encrypt("new-secret")).willReturn(new byte[]{9, 9});
+
+        ApiKeyResponse response = service.rotateApiKey(merchant.getId(), superAdmin, IP);
+
+        assertThat(response).isEqualTo(new ApiKeyResponse("MER-X", "new-secret"));
+        assertThat(merchant.getApiSecretEnc()).containsExactly(9, 9);
+        verify(auditService).log(any(), any(), eq(AuditAction.API_KEY_ROTATED), eq("merchant"),
+                eq(merchant.getId().toString()), any(), eq(IP), any());
+    }
+
+    @Test
+    void merchantUpdatesItsOwnUrls() {
+        Merchant merchant = withId(Merchant.builder().merchantId("MER-X").webhookUrl("http://old").build());
+        given(merchantRepository.findById(merchant.getId())).willReturn(Optional.of(merchant));
+
+        service.updateSettings(merchant.getId(), new MerchantSettingsRequest("http://new/webhook", "http://new/s",
+                "http://new/f", "http://new/e"), superAdmin, IP);
+
+        assertThat(merchant.getWebhookUrl()).isEqualTo("http://new/webhook");
+        assertThat(merchant.getErrorUrl()).isEqualTo("http://new/e");
+        verify(auditService).log(any(), any(), eq(AuditAction.MERCHANT_SETTINGS_UPDATED), any(), any(), any(),
+                eq(IP), any());
+    }
+
+    @Test
+    void suspendedMerchantCannotUseThePortal() {
+        Merchant merchant = withId(Merchant.builder().merchantId("MER-X").status(MerchantStatus.SUSPENDED).build());
+        given(merchantRepository.findById(merchant.getId())).willReturn(Optional.of(merchant));
+        given(merchantRepository.findByIdForUpdate(merchant.getId())).willReturn(Optional.of(merchant));
+
+        assertThatThrownBy(() -> service.profile(merchant.getId()))
+                .isInstanceOf(ForbiddenException.class)
+                .hasFieldOrPropertyWithValue("code", "merchant.suspended");
+        assertThatThrownBy(() -> service.rotateApiKey(merchant.getId(), superAdmin, IP))
+                .isInstanceOf(ForbiddenException.class);
     }
 
     private static CreateMerchantRequest request(String adminEmail) {

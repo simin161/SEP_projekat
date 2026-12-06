@@ -68,6 +68,7 @@ logging:
     root: INFO
 
 sep:
+  instance-id: ${INSTANCE_ID:${HOSTNAME:${random.uuid}}}
   kafka:
     attempt-results-topic: psp.attempt-results
     registry-events-topic: psp.registry-events

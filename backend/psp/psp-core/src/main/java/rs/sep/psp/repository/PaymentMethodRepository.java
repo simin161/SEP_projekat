@@ -14,4 +14,6 @@ public interface PaymentMethodRepository extends JpaRepository<PaymentMethod, UU
     List<PaymentMethod> findAllByOrderByCodeAsc();
 
     Optional<PaymentMethod> findByCode(String code);
+
+    List<PaymentMethod> findAllByPlugin_Id(UUID pluginId);
 }
