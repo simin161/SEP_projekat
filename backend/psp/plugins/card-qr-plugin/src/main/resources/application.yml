@@ -81,6 +81,17 @@ sep:
     batch-size: 50
     # Ceka potvrdu Kafke; duze od delivery.timeout.ms da Kafka prva javi gresku.
     send-timeout: 15s
+  reconciler:
+    # Svakih 30 s pita banku za pokusaje otvorene bar min-age (callback je mozda izgubljen).
+    interval: 30s
+    initial-delay: 30s
+    min-age: 60s
+    recheck-after: 60s
+    batch-size: 20
+    # Banka ni posle 20 min nema formu (forma traje 15 min) -> FAILED.
+    no-form-after: 20m
+    # 30 min posle isteka forme jos bez ishoda -> log.error za rucnu proveru.
+    alert-after: 30m
   bank:
     base-url: ${BANK_BASE_URL:https://localhost:8086}
     # MERCHANT_ID kod banke stize od PSP-a uz svaki pokusaj (merchant_method.provider_merchant_id).
