@@ -15,4 +15,5 @@ public interface MerchantRepository extends JpaRepository<Merchant, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from Merchant m where m.id = :id")
     Optional<Merchant> findByIdForUpdate(@Param("id") UUID id);
+    Optional<Merchant> findByMerchantId(String merchantId);
 }
