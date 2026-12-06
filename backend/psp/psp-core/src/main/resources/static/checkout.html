@@ -25,7 +25,13 @@
         document.getElementById('amount').textContent = checkout.amount + ' ' + checkout.currency;
 
         if (checkout.status !== 'PENDING') {
-            document.getElementById('message').textContent = 'Payment is ' + checkout.status;
+            if (checkout.status === 'SUCCEEDED') {
+                document.getElementById('message').textContent = 'Payment completed';
+            } else if (checkout.status === 'EXPIRED') {
+                document.getElementById('message').textContent = 'Payment expired';
+            } else {
+                document.getElementById('message').textContent = 'Payment failed';
+            }
             return;
         }
 

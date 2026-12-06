@@ -1,9 +1,11 @@
 package rs.sep.psp.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.sep.psp.client.PluginClient;
+import rs.sep.psp.dto.request.AttemptResultDTO;
 import rs.sep.psp.dto.request.CreatePaymentRequestDTO;
 import rs.sep.psp.dto.request.PluginAttemptRequestDTO;
 import rs.sep.psp.dto.response.CheckoutMethodDTO;
@@ -14,6 +16,7 @@ import rs.sep.psp.model.Merchant;
 import rs.sep.psp.model.MerchantMethod;
 import rs.sep.psp.model.Payment;
 import rs.sep.psp.model.PaymentAttempt;
+import rs.sep.psp.model.enums.AttemptStatus;
 import rs.sep.psp.model.enums.MerchantStatus;
 import rs.sep.psp.model.enums.PaymentStatus;
 import rs.sep.psp.model.enums.PluginStatus;
@@ -30,6 +33,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentService {
@@ -149,6 +153,26 @@ public class PaymentService {
         );
 
         return Optional.of(pluginClient.sendAttempt(mm.getMethod().getPlugin().getBaseUrl(), request));
+    }
+
+    @Transactional
+    public Optional<Payment> applyResult(AttemptResultDTO result) {
+        UUID attemptId = UUID.fromString(result.attemptId());
+        AttemptStatus status = AttemptStatus.valueOf(result.status());
+
+        if (paymentAttemptRepository.finish(attemptId, status) == 0) {
+            return Optional.empty();
+        }
+        if (status != AttemptStatus.SUCCEEDED) {
+            return Optional.empty();
+        }
+
+        Payment payment = paymentAttemptRepository.findById(attemptId).orElseThrow().getPayment();
+        if (paymentRepository.markSucceeded(payment.getId(), result.globalTransactionId()) == 0) {
+            log.warn("Second successful attempt {} for payment {}, refund needed", attemptId, payment.getId());
+            return Optional.empty();
+        }
+        return paymentRepository.findWithMerchant(payment.getId());
     }
 
     private CreatePaymentResponseDTO toResponse(Payment payment) {
