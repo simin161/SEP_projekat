@@ -73,6 +73,11 @@ logging:
     root: INFO
 
 sep:
+  capabilities:
+    # GET /capabilities za registar plug-inova u PSP-u (isto kao seed u psp-core V2).
+    # QR: banka preracunava EUR/USD u RSD; kartica: racun kartice mora biti u valuti placanja.
+    currencies: RSD,EUR,USD
+    version: 0.1.0
   kafka:
     attempt-results-topic: psp.attempt-results
   outbox:

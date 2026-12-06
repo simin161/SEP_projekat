@@ -20,6 +20,8 @@ class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/actuator/health/**").permitAll()
+                        // Registar plug-inova u PSP-u: javni opis metoda i valuta, bez potpisa.
+                        .requestMatchers(HttpMethod.GET, "/capabilities").permitAll()
                         // PSP -> plug-in: autentikacija je HMAC potpis, proverava ga kontroler (PspRequestVerifier).
                         .requestMatchers(HttpMethod.POST, "/api/v1/attempts").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/attempts/*").permitAll()
