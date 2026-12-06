@@ -84,6 +84,9 @@ public class CardPayment {
 
     private Instant acquirerTimestamp;
 
+    /** Reconciler: najranije sledece pitanje banci (null = cim pokusaj bude dovoljno star). */
+    private Instant nextCheckAt;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

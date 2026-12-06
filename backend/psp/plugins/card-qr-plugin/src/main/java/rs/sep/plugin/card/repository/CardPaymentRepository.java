@@ -10,6 +10,7 @@ import rs.sep.plugin.card.model.CardPaymentStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -85,6 +86,30 @@ public interface CardPaymentRepository extends JpaRepository<CardPayment, UUID> 
                @Param("globalTransactionId") String globalTransactionId,
                @Param("acquirerTimestamp") Instant acquirerTimestamp,
                @Param("now") Instant now);
+
+    /**
+     * Reconciler: otvoreni pokusaji kojima je vreme za proveru, najstariji prvi, zakljucani do kraja
+     * transakcije. SKIP LOCKED: druga instanca plug-ina uzme druge pokusaje.
+     *
+     * @param olderThan pokusaj mora biti bez promene bar ovoliko (da ne preteknemo callback ili poziv banci u toku)
+     */
+    @Query(value = """
+            SELECT attempt_id FROM card_payment
+             WHERE status IN ('INITIATED', 'PENDING', 'ERROR')
+               AND updated_at < :olderThan
+               AND (next_check_at IS NULL OR next_check_at <= :now)
+             ORDER BY updated_at
+             LIMIT :limit
+               FOR UPDATE SKIP LOCKED
+            """, nativeQuery = true)
+    List<UUID> lockDueForCheck(@Param("olderThan") Instant olderThan,
+                               @Param("now") Instant now,
+                               @Param("limit") int limit);
+
+    /** Odlozi sledecu proveru; ne dira updated_at (ono znaci "poslednja promena stanja"). */
+    @Modifying
+    @Query("UPDATE CardPayment p SET p.nextCheckAt = :next WHERE p.attemptId IN :ids")
+    int scheduleNextCheck(@Param("ids") Collection<UUID> ids, @Param("next") Instant next);
 
     /** Prelaz bez podataka forme (FAILED kad banka odbije, ERROR kad ne odgovori). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
