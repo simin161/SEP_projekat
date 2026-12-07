@@ -30,6 +30,35 @@ export function mockFetch(...responses: Array<Response | Error>) {
   return fetchMock
 }
 
+export type RouteReply = () => Response | Error | Promise<Response>
+
+export function mockRoutes(routes: Record<string, RouteReply | RouteReply[]>) {
+  const calls = new Map<string, number>()
+  const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+    const key = `${init?.method ?? 'GET'} ${String(input)}`
+    const route = routes[key]
+    if (route === undefined) {
+      throw new TypeError(`Unexpected request: ${key}`)
+    }
+    const count = calls.get(key) ?? 0
+    calls.set(key, count + 1)
+    const reply = Array.isArray(route) ? route[Math.min(count, route.length - 1)] : route
+    const result = await reply()
+    if (result instanceof Error) {
+      throw result
+    }
+    return result
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+export function requestsTo(fetchMock: ReturnType<typeof mockRoutes>, key: string) {
+  return fetchMock.mock.calls
+    .map((_, index) => requestOf(fetchMock, index))
+    .filter((request) => `${request.method} ${request.url}` === key)
+}
+
 export function requestOf(fetchMock: ReturnType<typeof mockFetch>, index: number) {
   const [url, init] = fetchMock.mock.calls[index]
   return {
