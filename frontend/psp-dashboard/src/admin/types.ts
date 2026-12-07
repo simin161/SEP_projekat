@@ -1,26 +1,6 @@
-export type MerchantStatus = 'ACTIVE' | 'SUSPENDED'
+import type { Merchant, MerchantUrls } from '../common/merchantTypes'
 
 export type PluginStatus = 'ACTIVE' | 'DISABLED'
-
-export interface Merchant {
-  id: string
-  merchantId: string
-  name: string
-  status: MerchantStatus
-  webhookUrl: string
-  successUrl: string
-  failedUrl: string
-  errorUrl: string
-  rateLimitPerMin: number
-  createdAt: string
-}
-
-export interface MerchantUrls {
-  webhookUrl: string
-  successUrl: string
-  failedUrl: string
-  errorUrl: string
-}
 
 export interface CreateMerchantRequest extends MerchantUrls {
   name: string
@@ -32,14 +12,6 @@ export interface CreateMerchantResponse {
   apiSecret: string
   adminEmail: string
   temporaryPassword: string
-}
-
-export interface MerchantMethod {
-  code: string
-  name: string
-  currencies: string[]
-  active: boolean
-  providerMerchantId: string | null
 }
 
 export interface PaymentMethod {

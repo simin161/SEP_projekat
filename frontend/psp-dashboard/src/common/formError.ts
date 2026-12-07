@@ -1,6 +1,6 @@
 import { ApiError } from '../api/ApiError'
 import { errorMessage } from '../api/errorMessage'
-import { FIELD_LABELS } from './labels'
+import { FIELD_LABELS } from './merchantLabels'
 
 export function formError(error: unknown, byCode: Record<string, string> = {}): string {
   if (error instanceof ApiError && error.status === 400 && error.errors !== undefined && error.errors.length > 0) {

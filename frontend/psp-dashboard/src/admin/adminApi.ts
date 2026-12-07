@@ -1,12 +1,6 @@
 import { apiFetch } from '../api/http'
-import type {
-  CreateMerchantRequest,
-  CreateMerchantResponse,
-  Merchant,
-  MerchantMethod,
-  MerchantStatus,
-  PaymentMethod,
-} from './types'
+import type { Merchant, MerchantMethod, MerchantStatus } from '../common/merchantTypes'
+import type { CreateMerchantRequest, CreateMerchantResponse, PaymentMethod } from './types'
 
 const MERCHANTS = '/api/admin/merchants'
 

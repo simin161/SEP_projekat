@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/errorMessage'
 import { formatDateTime } from '../common/formatDateTime'
+import { MERCHANT_STATUS_LABELS } from '../common/merchantLabels'
 import { OneTimeSecrets } from '../common/OneTimeSecrets'
 import { useLoad } from '../common/useLoad'
 import { adminApi } from './adminApi'
 import { CreateMerchantForm } from './CreateMerchantForm'
-import { MERCHANT_STATUS_LABELS } from './labels'
 import type { CreateMerchantResponse } from './types'
 
 export function MerchantsPage() {

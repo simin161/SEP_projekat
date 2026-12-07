@@ -2,11 +2,11 @@ import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { errorMessage } from '../api/errorMessage'
 import { formatDateTime } from '../common/formatDateTime'
+import { MERCHANT_STATUS_LABELS, URL_FIELDS } from '../common/merchantLabels'
+import type { Merchant } from '../common/merchantTypes'
 import { useLoad } from '../common/useLoad'
 import { adminApi } from './adminApi'
-import { MERCHANT_STATUS_LABELS, URL_FIELDS } from './labels'
 import { ProviderIdRow } from './ProviderIdRow'
-import type { Merchant } from './types'
 
 const NOT_FOUND = { 404: 'Trgovac nije pronađen.' }
 

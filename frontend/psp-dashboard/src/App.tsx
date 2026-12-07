@@ -8,6 +8,9 @@ import { MerchantDetailPage } from './admin/MerchantDetailPage'
 import { MerchantsPage } from './admin/MerchantsPage'
 import { PaymentMethodsPage } from './admin/PaymentMethodsPage'
 import { AppLayout } from './layout/AppLayout'
+import { ApiKeyPage } from './merchant/ApiKeyPage'
+import { MethodsPage } from './merchant/MethodsPage'
+import { SettingsPage } from './merchant/SettingsPage'
 import { PlaceholderPage } from './layout/PlaceholderPage'
 
 export default function App() {
@@ -26,9 +29,9 @@ export default function App() {
           <Route path="audit-log" element={<PlaceholderPage title="Audit log" />} />
         </Route>
         <Route path="/merchant" element={<RequireRole role="MERCHANT_ADMIN"><Outlet /></RequireRole>}>
-          <Route path="methods" element={<PlaceholderPage title="Metode plaćanja" />} />
-          <Route path="settings" element={<PlaceholderPage title="Podešavanja" />} />
-          <Route path="api-key" element={<PlaceholderPage title="API ključ" />} />
+          <Route path="methods" element={<MethodsPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="api-key" element={<ApiKeyPage />} />
         </Route>
       </Route>
       <Route path="*" element={<RedirectHome />} />

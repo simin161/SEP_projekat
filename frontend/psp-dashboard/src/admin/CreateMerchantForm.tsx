@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { adminApi } from './adminApi'
-import { formError } from './fieldErrors'
-import { URL_FIELDS } from './labels'
+import { formError } from '../common/formError'
+import { URL_FIELDS } from '../common/merchantLabels'
 import type { CreateMerchantRequest, CreateMerchantResponse } from './types'
 
 const EMPTY: CreateMerchantRequest = {

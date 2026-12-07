@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { formError } from './fieldErrors'
-import type { MerchantMethod } from './types'
+import { formError } from '../common/formError'
+import type { MerchantMethod } from '../common/merchantTypes'
 
 interface ProviderIdRowProps {
   method: MerchantMethod

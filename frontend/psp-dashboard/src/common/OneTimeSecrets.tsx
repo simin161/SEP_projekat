@@ -7,11 +7,15 @@ export interface SecretItem {
 
 interface OneTimeSecretsProps {
   title: string
+  warning?: string
   items: SecretItem[]
   onDone: () => void
 }
 
-export function OneTimeSecrets({ title, items, onDone }: OneTimeSecretsProps) {
+const HAND_OVER_WARNING = 'Ovi podaci se prikazuju samo sada. Sačuvajte ih i predajte klijentu bezbednim putem — kasnije '
+  + 'ih nećete moći ponovo videti.'
+
+export function OneTimeSecrets({ title, warning = HAND_OVER_WARNING, items, onDone }: OneTimeSecretsProps) {
   const [copied, setCopied] = useState<string | null>(null)
 
   async function copy(item: SecretItem) {
@@ -26,10 +30,7 @@ export function OneTimeSecrets({ title, items, onDone }: OneTimeSecretsProps) {
   return (
     <section className="card secrets" role="alertdialog" aria-labelledby="secrets-title" aria-describedby="secrets-warning">
       <h2 id="secrets-title">{title}</h2>
-      <p id="secrets-warning" className="warning">
-        Ovi podaci se prikazuju samo sada. Sačuvajte ih i predajte klijentu bezbednim putem — kasnije ih nećete
-        moći ponovo videti.
-      </p>
+      <p id="secrets-warning" className="warning">{warning}</p>
       <dl className="details">
         {items.map((item) => (
           <div key={item.label} className="secret-row">
