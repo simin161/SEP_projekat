@@ -4,14 +4,15 @@ import { RedirectHome, RequireRole, RequireStep } from './auth/guards'
 import { LoginPage } from './auth/LoginPage'
 import { MfaCodePage } from './auth/MfaCodePage'
 import { MfaSetupPage } from './auth/MfaSetupPage'
+import { AuditLogPage } from './admin/AuditLogPage'
 import { MerchantDetailPage } from './admin/MerchantDetailPage'
 import { MerchantsPage } from './admin/MerchantsPage'
 import { PaymentMethodsPage } from './admin/PaymentMethodsPage'
+import { PluginsPage } from './admin/PluginsPage'
 import { AppLayout } from './layout/AppLayout'
 import { ApiKeyPage } from './merchant/ApiKeyPage'
 import { MethodsPage } from './merchant/MethodsPage'
 import { SettingsPage } from './merchant/SettingsPage'
-import { PlaceholderPage } from './layout/PlaceholderPage'
 
 export default function App() {
   return (
@@ -25,8 +26,8 @@ export default function App() {
           <Route path="merchants" element={<MerchantsPage />} />
           <Route path="merchants/:id" element={<MerchantDetailPage />} />
           <Route path="payment-methods" element={<PaymentMethodsPage />} />
-          <Route path="plugins" element={<PlaceholderPage title="Plug-inovi" />} />
-          <Route path="audit-log" element={<PlaceholderPage title="Audit log" />} />
+          <Route path="plugins" element={<PluginsPage />} />
+          <Route path="audit-log" element={<AuditLogPage />} />
         </Route>
         <Route path="/merchant" element={<RequireRole role="MERCHANT_ADMIN"><Outlet /></RequireRole>}>
           <Route path="methods" element={<MethodsPage />} />

@@ -38,8 +38,8 @@ export function OneTimeSecrets({ title, warning = HAND_OVER_WARNING, items, onDo
             <dd>
               <span className="secret">{item.value}</span>
               <button type="button" className="secondary" onClick={() => copy(item)}>
-                {copied === item.label ? 'Kopirano' : 'Kopiraj'}
-                <span className="visually-hidden"> {item.label}</span>
+                {copied === item.label ? 'Kopirano' : 'Kopiraj'}{' '}
+                <span className="visually-hidden">{item.label}</span>
               </button>
             </dd>
           </div>

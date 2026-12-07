@@ -1,6 +1,17 @@
 import { apiFetch } from '../api/http'
 import type { Merchant, MerchantMethod, MerchantStatus } from '../common/merchantTypes'
-import type { CreateMerchantRequest, CreateMerchantResponse, PaymentMethod } from './types'
+import type {
+  AuditLogEntry,
+  AuditLogFilter,
+  CreateMerchantRequest,
+  CreateMerchantResponse,
+  PageResponse,
+  PaymentMethod,
+  Plugin,
+  PluginStatus,
+  RegisterPluginRequest,
+  RegistryView,
+} from './types'
 
 const MERCHANTS = '/api/admin/merchants'
 
@@ -34,5 +45,31 @@ export const adminApi = {
 
   paymentMethods(): Promise<PaymentMethod[]> {
     return apiFetch('/api/admin/payment-methods')
+  },
+
+  plugins(): Promise<Plugin[]> {
+    return apiFetch('/api/admin/plugins')
+  },
+
+  registry(): Promise<RegistryView> {
+    return apiFetch('/api/admin/plugins/registry')
+  },
+
+  registerPlugin(request: RegisterPluginRequest): Promise<Plugin> {
+    return apiFetch('/api/admin/plugins', { method: 'POST', body: JSON.stringify(request) })
+  },
+
+  setPluginStatus(id: string, status: PluginStatus): Promise<Plugin> {
+    return apiFetch(`/api/admin/plugins/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ status }) })
+  },
+
+  auditLogs(filter: AuditLogFilter, page: number, size: number): Promise<PageResponse<AuditLogEntry>> {
+    const query = new URLSearchParams({ page: String(page), size: String(size) })
+    for (const [key, value] of Object.entries(filter)) {
+      if (value !== undefined && value !== '') {
+        query.set(key, value)
+      }
+    }
+    return apiFetch(`/api/admin/audit-logs?${query}`)
   },
 }
