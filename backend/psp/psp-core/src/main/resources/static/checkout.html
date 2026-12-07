@@ -83,29 +83,36 @@
     }
 
     async function checkResult() {
-    const response = await fetch('/api/checkout/' + paymentId);
-    if (!response.ok) {
-        return;
-    }
-    const checkout = await response.json();
+        const response = await fetch('/api/checkout/' + paymentId);
+        if (!response.ok) {
+            return;
+        }
+        const checkout = await response.json();
 
-    if (checkout.status === 'SUCCEEDED') {
-        clearInterval(pollTimer);
-        document.getElementById('qr').style.display = 'none';
-        document.getElementById('message').textContent = 'Payment completed';
-        setTimeout(() => {
-            window.location = checkout.successUrl + '?paymentId=' + paymentId;
-        }, 2000);
-        return;
-    }
+        if (checkout.status === 'SUCCEEDED') {
+            clearInterval(pollTimer);
+            document.getElementById('qr').style.display = 'none';
+            document.getElementById('message').textContent = 'Payment completed';
+            setTimeout(() => {
+                window.location = checkout.successUrl + '?paymentId=' + paymentId;
+            }, 2000);
+            return;
+        }
 
-    if (checkout.lastAttemptStatus !== null && checkout.lastAttemptStatus !== 'PENDING') {
-        clearInterval(pollTimer);
-        document.getElementById('qr').style.display = 'none';
-        document.getElementById('message').textContent = 'Payment failed, try again';
-        document.getElementById('methods').style.display = 'block';
+        if (checkout.status === 'EXPIRED') {
+            clearInterval(pollTimer);
+            document.getElementById('qr').style.display = 'none';
+            document.getElementById('message').textContent = 'Payment expired';
+            return;
+        }
+
+        if (checkout.lastAttemptStatus !== null && checkout.lastAttemptStatus !== 'PENDING') {
+            clearInterval(pollTimer);
+            document.getElementById('qr').style.display = 'none';
+            document.getElementById('message').textContent = 'Payment failed, try again';
+            document.getElementById('methods').style.display = 'block';
+        }
     }
-}
 
     load();
 </script>

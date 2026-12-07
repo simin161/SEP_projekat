@@ -182,6 +182,11 @@ public class PaymentService {
         return paymentRepository.findWithMerchant(payment.getId());
     }
 
+    @Transactional
+    public boolean expire(UUID paymentId) {
+        return paymentRepository.markExpired(paymentId) == 1;
+    }
+
     private CreatePaymentResponseDTO toResponse(Payment payment) {
         return new CreatePaymentResponseDTO(
                 payment.getId().toString(),
