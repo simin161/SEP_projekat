@@ -237,6 +237,10 @@ a.button-secondary:hover {
   color: var(--warning);
 }
 
+.success {
+  color: var(--success);
+}
+
 /* Cards and detail lists */
 
 .card {
@@ -299,6 +303,53 @@ td {
 th {
   color: var(--muted);
   font-weight: 600;
+}
+
+/* A wide table scrolls sideways on a narrow screen instead of widening the page. */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.card .table-scroll {
+  margin-top: 0.75rem;
+}
+
+/* Active session that ends in under 5 minutes. */
+tr.ending-soon td {
+  background: #fff8c5;
+}
+
+/* Tabs (Istorija): like the header menu, the selected one gets a darker background. */
+
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+
+.tabs button,
+.tabs button:hover {
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+}
+
+.tabs button:hover {
+  background: var(--header-hover);
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--header-active);
+  font-weight: 600;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1rem;
 }
 
 .visually-hidden {

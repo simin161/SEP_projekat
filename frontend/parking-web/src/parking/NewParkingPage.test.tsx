@@ -40,6 +40,7 @@ function order(amount: number): Order {
     currency: 'RSD',
     expiresAt: '2026-11-24T19:45:00Z',
     sessionId: null,
+    globalTransactionId: null,
     createdAt: '2026-11-24T19:30:00Z',
   }
 }

@@ -20,12 +20,14 @@ public record ParkingOrderResponse(UUID id,
                                    String currency,
                                    Instant expiresAt,
                                    UUID sessionId,
+                                   String globalTransactionId,
                                    Instant createdAt) {
 
     public static ParkingOrderResponse from(ParkingOrder order) {
         return new ParkingOrderResponse(order.getId(), order.getType(), order.getStatus(), order.getZone().getId(),
                 order.getZone().getName(), order.getVehicle().getId(), order.getVehicle().getPlateNumber(),
                 order.getDurationMin(), order.getAmount(), order.getCurrency(), order.getExpiresAt(),
-                order.getSession() == null ? null : order.getSession().getId(), order.getCreatedAt());
+                order.getSession() == null ? null : order.getSession().getId(), order.getGlobalTransactionId(),
+                order.getCreatedAt());
     }
 }

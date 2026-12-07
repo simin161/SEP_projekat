@@ -118,6 +118,7 @@ class ParkingOrderControllerTest {
                 .andExpect(jsonPath("$.currency").value("RSD"))
                 .andExpect(jsonPath("$.expiresAt").value("2026-11-24T19:45:00Z"))
                 .andExpect(jsonPath("$.sessionId").isEmpty())
+                .andExpect(jsonPath("$.globalTransactionId").isEmpty())
                 .andExpect(jsonPath("$.userId").doesNotExist());
     }
 
@@ -145,6 +146,23 @@ class ParkingOrderControllerTest {
                 .andExpect(jsonPath("$.page.totalElements").value(1));
 
         verify(parkingOrderService).list(ANA, PageRequest.of(0, 20));
+    }
+
+    @Test
+    void listShowsTransactionIdOfPaidOrder() throws Exception {
+        UUID sessionId = UUID.randomUUID();
+        ParkingOrderResponse paid = new ParkingOrderResponse(UUID.randomUUID(), OrderType.INITIAL,
+                OrderStatus.COMPLETED, G1, "Garaža Spens", VEHICLE_ID, "NS123AB", 60, new BigDecimal("100.00"),
+                "RSD", Instant.parse("2026-11-24T19:45:00Z"), sessionId, "GTX-1",
+                Instant.parse("2026-11-24T19:30:00Z"));
+        given(parkingOrderService.list(eq(ANA), any()))
+                .willReturn(new PageImpl<>(List.of(paid), PageRequest.of(0, 20), 1));
+
+        mvc.perform(get("/api/parking-orders").with(signedInAs(ANA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].status").value("COMPLETED"))
+                .andExpect(jsonPath("$.content[0].sessionId").value(sessionId.toString()))
+                .andExpect(jsonPath("$.content[0].globalTransactionId").value("GTX-1"));
     }
 
     @Test
@@ -347,7 +365,7 @@ class ParkingOrderControllerTest {
     private static ParkingOrderResponse pendingOrder() {
         return new ParkingOrderResponse(UUID.randomUUID(), OrderType.INITIAL, OrderStatus.PENDING_PAYMENT, G1,
                 "Garaža Spens", VEHICLE_ID, "NS123AB", 60, new BigDecimal("100.00"), "RSD",
-                Instant.parse("2026-11-24T19:45:00Z"), null, Instant.parse("2026-11-24T19:30:00Z"));
+                Instant.parse("2026-11-24T19:45:00Z"), null, null, Instant.parse("2026-11-24T19:30:00Z"));
     }
 
     private static RequestPostProcessor signedInAs(UUID userId) {

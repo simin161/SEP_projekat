@@ -241,12 +241,14 @@ class ParkingOrderServiceTest {
                 .amount(new BigDecimal("100.00"))
                 .currency("RSD")
                 .pspPaymentId("p-1")
+                .globalTransactionId("GTX-1")
                 .build();
         given(parkingOrderRepository.findByPspPaymentIdAndUserId("p-1", ANA)).willReturn(Optional.of(order));
 
         ParkingOrderResponse response = service.getByPayment(ANA, "p-1");
 
         assertThat(response.status()).isEqualTo(OrderStatus.COMPLETED);
+        assertThat(response.globalTransactionId()).isEqualTo("GTX-1");
         assertThat(response.zoneName()).isEqualTo("Garaža Spens");
         assertThat(response.plateNumber()).isEqualTo("NS123AB");
     }

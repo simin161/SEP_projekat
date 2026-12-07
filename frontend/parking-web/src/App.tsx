@@ -4,8 +4,10 @@ import { RegisterPage } from './auth/RegisterPage'
 import { RequireAuth } from './auth/RequireAuth'
 import { HOME_PATH } from './auth/safeNext'
 import { AppLayout } from './layout/AppLayout'
-import { PlaceholderPage } from './layout/PlaceholderPage'
 import { NewParkingPage } from './parking/NewParkingPage'
+import { PaymentResultPage } from './payment/PaymentResultPage'
+import { ActiveSessionsPage } from './sessions/ActiveSessionsPage'
+import { HistoryPage } from './sessions/HistoryPage'
 import { VehiclesPage } from './vehicles/VehiclesPage'
 import { ZonesPage } from './zones/ZonesPage'
 
@@ -20,9 +22,9 @@ export default function App() {
         <Route element={<RequireAuth><Outlet /></RequireAuth>}>
           <Route path="/vehicles" element={<VehiclesPage />} />
           <Route path="/park/:zoneId" element={<NewParkingPage />} />
-          <Route path="/sessions" element={<PlaceholderPage title="Aktivne sesije" />} />
-          <Route path="/history" element={<PlaceholderPage title="Istorija" />} />
-          <Route path="/payment/:result" element={<PlaceholderPage title="Plaćanje" />} />
+          <Route path="/sessions" element={<ActiveSessionsPage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/payment/:result" element={<PaymentResultPage />} />
         </Route>
       </Route>
       {/* Zones are the first page ("/") and the fallback for unknown addresses. */}

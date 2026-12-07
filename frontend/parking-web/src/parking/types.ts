@@ -35,6 +35,8 @@ export interface Order {
   expiresAt: string
   /** null until the payment is confirmed and the session activated. */
   sessionId: string | null
+  /** The bank's transaction id; null until the payment succeeds. */
+  globalTransactionId: string | null
   createdAt: string
 }
 
