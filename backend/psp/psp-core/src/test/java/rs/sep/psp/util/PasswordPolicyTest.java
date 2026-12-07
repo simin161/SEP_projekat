@@ -25,8 +25,18 @@ class PasswordPolicyTest {
     }
 
     @Test
-    void rejectsMoreThan128Characters() {
-        assertRejected("a1".repeat(65), List.of(), "password.tooLong");
+    void acceptsExactly72Bytes() {
+        assertThatCode(() -> policy.validate("a1".repeat(36), List.of())).doesNotThrowAnyException();
+    }
+
+    @Test
+    void rejectsMoreThan72BytesBecauseBcryptCannotHashThem() {
+        assertRejected("a1".repeat(36) + "x", List.of(), "password.tooLong");
+    }
+
+    @Test
+    void countsBytesNotCharacters() {
+        assertRejected("š1".repeat(25), List.of(), "password.tooLong");
     }
 
     @Test
