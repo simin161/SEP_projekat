@@ -13,6 +13,9 @@ server:
     enabled: false
 
 sep:
+  plugins:
+    card-qr:
+      api-secret: dev-psp-plugin-secret-change-me
   security:
     encryption-key: ${PSP_ENCRYPTION_KEY:CgyrVEyMMSMcdXf/1T1eBQiggvXXFbbsZpcRWrtA1c0=}
     super-admin:

@@ -1,19 +1,28 @@
 package rs.sep.psp.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rs.sep.psp.client.PluginClient;
+import rs.sep.psp.dto.request.AttemptResultDTO;
 import rs.sep.psp.dto.request.CreatePaymentRequestDTO;
+import rs.sep.psp.dto.request.PluginAttemptRequestDTO;
 import rs.sep.psp.dto.response.CheckoutMethodDTO;
 import rs.sep.psp.dto.response.CheckoutResponseDTO;
 import rs.sep.psp.dto.response.CreatePaymentResponseDTO;
+import rs.sep.psp.dto.response.PluginAttemptResponseDTO;
 import rs.sep.psp.model.Merchant;
 import rs.sep.psp.model.MerchantMethod;
 import rs.sep.psp.model.Payment;
+import rs.sep.psp.model.PaymentAttempt;
+import rs.sep.psp.model.enums.AttemptStatus;
 import rs.sep.psp.model.enums.MerchantStatus;
+import rs.sep.psp.model.enums.PaymentStatus;
 import rs.sep.psp.model.enums.PluginStatus;
 import rs.sep.psp.repository.MerchantMethodRepository;
 import rs.sep.psp.repository.MerchantRepository;
+import rs.sep.psp.repository.PaymentAttemptRepository;
 import rs.sep.psp.repository.PaymentRepository;
 import rs.sep.psp.util.EncryptionService;
 
@@ -24,6 +33,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentService {
@@ -35,6 +45,8 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final EncryptionService encryptionService;
     private final MerchantMethodRepository merchantMethodRepository;
+    private final PaymentAttemptRepository paymentAttemptRepository;
+    private final PluginClient pluginClient;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -84,14 +96,95 @@ public class PaymentService {
             methods.add(new CheckoutMethodDTO(mm.getMethod().getCode(), mm.getMethod().getName()));
         }
 
+        String lastAttemptStatus = paymentAttemptRepository
+                .findFirstByPaymentIdOrderByCreatedAtDesc(payment.getId())
+                .map(a -> a.getStatus().name())
+                .orElse(null);
+
         return Optional.of(new CheckoutResponseDTO(
                 payment.getId().toString(),
                 payment.getAmount().toPlainString(),
                 payment.getCurrency(),
                 payment.getStatus().name(),
                 payment.getExpiresAt(),
-                methods
+                methods,
+                lastAttemptStatus,
+                payment.getMerchant().getSuccessUrl()
         ));
+    }
+
+    @Transactional
+    public Optional<PaymentAttempt> startAttempt(UUID paymentId, String method) {
+        Optional<Payment> found = paymentRepository.findById(paymentId);
+        if (found.isEmpty() || found.get().getStatus() != PaymentStatus.PENDING) {
+            return Optional.empty();
+        }
+        PaymentAttempt attempt = PaymentAttempt.builder()
+                .payment(found.get())
+                .method(method)
+                .build();
+        return Optional.of(paymentAttemptRepository.saveAndFlush(attempt));
+    }
+
+    @Transactional
+    public Optional<PluginAttemptResponseDTO> payWith(UUID paymentId, String method) {
+        // upisem attempt, sa statusom pending, kasnije cu mu menjati status u zavisnosti od toga ako uspe
+        Optional<PaymentAttempt> started = startAttempt(paymentId, method);
+        if (started.isEmpty()) {
+            return Optional.empty();
+        }
+        PaymentAttempt attempt = started.get();
+        Payment payment = attempt.getPayment();
+
+        // nadji plugin i ime prodavca u banci za kliknutu metodu
+        MerchantMethod mm = merchantMethodRepository
+                .findUsable(payment.getMerchant().getId(), PluginStatus.ACTIVE)
+                .stream()
+                .filter(m -> m.getMethod().getCode().equals(method))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Method not available"));
+
+        String returnUrl = null;
+        if (method.equals("CARD")) {
+            returnUrl = CHECKOUT_URL + payment.getId();
+        }
+
+        //ako je qr metoda, ne treba return url
+        PluginAttemptRequestDTO request = new PluginAttemptRequestDTO(
+                attempt.getId().toString(),
+                method,
+                payment.getAmount(),
+                payment.getCurrency(),
+                mm.getProviderMerchantId(),
+                returnUrl
+        );
+
+        return Optional.of(pluginClient.sendAttempt(mm.getMethod().getPlugin().getBaseUrl(), request));
+    }
+
+    @Transactional
+    public Optional<Payment> applyResult(AttemptResultDTO result) {
+        UUID attemptId = UUID.fromString(result.attemptId());
+        AttemptStatus status = AttemptStatus.valueOf(result.status());
+
+        if (paymentAttemptRepository.finish(attemptId, status) == 0) {
+            return Optional.empty();
+        }
+        if (status != AttemptStatus.SUCCEEDED) {
+            return Optional.empty();
+        }
+
+        Payment payment = paymentAttemptRepository.findById(attemptId).orElseThrow().getPayment();
+        if (paymentRepository.markSucceeded(payment.getId(), result.globalTransactionId()) == 0) {
+            log.warn("Second successful attempt {} for payment {}, refund needed", attemptId, payment.getId());
+            return Optional.empty();
+        }
+        return paymentRepository.findWithMerchant(payment.getId());
+    }
+
+    @Transactional
+    public boolean expire(UUID paymentId) {
+        return paymentRepository.markExpired(paymentId) == 1;
     }
 
     private CreatePaymentResponseDTO toResponse(Payment payment) {

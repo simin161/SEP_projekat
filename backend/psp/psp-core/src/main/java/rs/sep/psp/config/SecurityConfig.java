@@ -43,6 +43,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments").permitAll()
                         .requestMatchers("/checkout.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/checkout/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/checkout/*/attempts").permitAll()
                         .requestMatchers("/api/auth/**").authenticated()
                         .requestMatchers("/api/admin/**").hasRole(Role.SUPER_ADMIN.name())
                         .requestMatchers("/api/merchant/**").hasRole(Role.MERCHANT_ADMIN.name())

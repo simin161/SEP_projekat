@@ -9,9 +9,11 @@
 <p id="amount">Loading...</p>
 <div id="methods"></div>
 <p id="message"></p>
+<img id="qr" style="display:none" width="300" height="300" alt="QR code">
 
 <script>
     const paymentId = new URLSearchParams(window.location.search).get('paymentId');
+    let pollTimer = null;
 
     async function load() {
         const response = await fetch('/api/checkout/' + paymentId);
@@ -24,20 +26,92 @@
         document.getElementById('amount').textContent = checkout.amount + ' ' + checkout.currency;
 
         if (checkout.status !== 'PENDING') {
-            document.getElementById('message').textContent = 'Payment is ' + checkout.status;
+            if (checkout.status === 'SUCCEEDED') {
+                document.getElementById('message').textContent = 'Payment completed';
+            } else if (checkout.status === 'EXPIRED') {
+                document.getElementById('message').textContent = 'Payment expired';
+            } else {
+                document.getElementById('message').textContent = 'Payment failed';
+            }
             return;
         }
 
         for (const method of checkout.methods) {
             const button = document.createElement('button');
             button.textContent = method.name;
-            button.onclick = () => choose(method.code);
+            button.onclick = () => payWith(method.code);
             document.getElementById('methods').appendChild(button);
         }
     }
 
-    function choose(code) {
-        document.getElementById('message').textContent = 'Chosen: ' + code;
+    async function payWith(code) {
+        const response = await fetch('/api/checkout/' + paymentId + '/attempts?method=' + code, { method: 'POST' });
+        if (!response.ok) {
+            document.getElementById('message').textContent = 'Payment method unavailable, try again';
+            return;
+        }
+        const result = await response.json();
+
+        if (result.action === 'SHOW_QR') {
+            document.getElementById('methods').style.display = 'none';
+            const qr = document.getElementById('qr');
+            qr.src = 'data:image/png;base64,' + result.qrImage;
+            qr.style.display = 'block';
+            countdown(result.expiresAt);
+            pollTimer = setInterval(checkResult, 2000);
+        }
+
+        if (result.action === 'REDIRECT') {
+            window.location = result.redirectUrl;
+        }
+    }
+
+    function countdown(expiresAt) {
+        const end = new Date(expiresAt).getTime();
+        const timer = setInterval(() => {
+            const left = Math.floor((end - Date.now()) / 1000);
+            if (left <= 0) {
+                clearInterval(timer);
+                document.getElementById('qr').style.display = 'none';
+                document.getElementById('message').textContent = 'QR code expired';
+                return;
+            }
+            const min = Math.floor(left / 60);
+            const sec = String(left % 60).padStart(2, '0');
+            document.getElementById('message').textContent = 'Scan with your mobile bank. Valid for ' + min + ':' + sec;
+        }, 1000);
+    }
+
+    async function checkResult() {
+        const response = await fetch('/api/checkout/' + paymentId);
+        if (!response.ok) {
+            return;
+        }
+        const checkout = await response.json();
+
+        if (checkout.status === 'SUCCEEDED') {
+            clearInterval(pollTimer);
+            document.getElementById('qr').style.display = 'none';
+            document.getElementById('message').textContent = 'Payment completed';
+            setTimeout(() => {
+                window.location = checkout.successUrl + '?paymentId=' + paymentId;
+            }, 2000);
+            return;
+        }
+
+        if (checkout.status === 'EXPIRED') {
+            clearInterval(pollTimer);
+            document.getElementById('qr').style.display = 'none';
+            document.getElementById('message').textContent = 'Payment expired';
+            return;
+        }
+
+        if (checkout.lastAttemptStatus !== null && checkout.lastAttemptStatus !== 'PENDING') {
+            clearInterval(pollTimer);
+            document.getElementById('qr').style.display = 'none';
+            document.getElementById('message').textContent = 'Payment failed, try again';
+            document.getElementById('methods').style.display = 'block';
+        }
     }
 
     load();
