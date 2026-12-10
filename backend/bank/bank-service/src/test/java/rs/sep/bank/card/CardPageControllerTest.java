@@ -93,6 +93,18 @@ class CardPageControllerTest {
     }
 
     @Test
+    void formShowsLogosOfAcceptedCards() throws Exception {
+        given(viewService.find(PAYMENT_ID)).willReturn(Optional.of(view(CardFormView.State.PAYABLE)));
+
+        mvc.perform(get("/pay/card/{id}", PAYMENT_ID).param("t", token()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("We accept")))
+                .andExpect(content().string(containsString("data-brand=\"visa\"")))
+                .andExpect(content().string(containsString("data-brand=\"mastercard\"")))
+                .andExpect(content().string(containsString("data-brand=\"dinacard\"")));
+    }
+
+    @Test
     void rejectsLinkWithoutValidToken() throws Exception {
         mvc.perform(get("/pay/card/{id}", PAYMENT_ID).param("t", "forged"))
                 .andExpect(status().isNotFound())

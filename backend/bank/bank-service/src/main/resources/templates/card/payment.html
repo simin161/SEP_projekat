@@ -75,11 +75,31 @@
         const form = document.getElementById('card-form');
         const button = document.getElementById('pay-button');
         const countdown = document.getElementById('countdown');
+        const brands = document.getElementById('card-brands');
+
+        // Prepoznavanje kartice po pocetnim ciframa (BIN opsezi): Visa 4, Mastercard 51-55 i 2221-2720,
+        // DinaCard 9891. Samo istice logo; banka karticu uvek trazi u svojoj bazi.
+        function brandOf(digits) {
+            if (digits.startsWith('4')) return 'visa';
+            const two = Number(digits.slice(0, 2));
+            const four = Number(digits.slice(0, 4));
+            if ((two >= 51 && two <= 55) || (digits.length >= 4 && four >= 2221 && four <= 2720)) return 'mastercard';
+            if (digits.startsWith('9891')) return 'dinacard';
+            return null;
+        }
+        function showBrand(digits) {
+            const brand = brandOf(digits);
+            brands.classList.toggle('detected', brand !== null);
+            brands.querySelectorAll('.brand').forEach(el =>
+                el.classList.toggle('active', el.dataset.brand === brand));
+        }
 
         pan.addEventListener('input', () => {
             const digits = pan.value.replace(/\D/g, '').slice(0, 19);
             pan.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+            showBrand(digits);
         });
+        showBrand(pan.value.replace(/\D/g, '')); // forma ponovo prikazana posle greske u polju
         expiry.addEventListener('input', () => {
             const digits = expiry.value.replace(/\D/g, '').slice(0, 4);
             expiry.value = digits.length > 2 ? digits.slice(0, 2) + '/' + digits.slice(2) : digits;

@@ -29,13 +29,16 @@
             padding: 14px 0; margin: 16px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
         }
         .amount { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
-        .brands { display: flex; gap: 8px; margin-bottom: 16px; }
+        .brands-block { margin-bottom: 16px; }
+        .brands { display: flex; gap: 8px; margin-top: 4px; }
         .brand {
             display: inline-flex; align-items: center; justify-content: center;
-            height: 28px; min-width: 46px; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px;
-            font-size: 12px; font-weight: 700;
+            height: 30px; min-width: 52px; padding: 0 6px; background: #fff;
+            border: 1px solid var(--border); border-radius: 4px; transition: opacity .15s, border-color .15s;
         }
-        .brand.visa { color: #1a1f71; font-style: italic; }
+        /* kad se prepozna kartica: ona je istaknuta, ostale su bledje */
+        .brands.detected .brand { opacity: .3; }
+        .brands.detected .brand.active { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
         label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
         input {
             width: 100%; padding: 10px 12px; font: inherit; color: var(--text);
@@ -63,15 +66,30 @@
     </style>
 </head>
 <body>
-<div th:fragment="brands" class="brands" aria-label="Accepted cards">
-    <span class="brand visa">VISA</span>
-    <span class="brand" aria-label="Mastercard">
-        <svg width="34" height="20" viewBox="0 0 34 20" aria-hidden="true">
-            <circle cx="12" cy="10" r="9" fill="#eb001b"/>
-            <circle cx="22" cy="10" r="9" fill="#f79e1b" fill-opacity=".85"/>
-        </svg>
-    </span>
-    <span class="brand" style="color:#0e4c96">DinaCard</span>
+<!-- Kartice koje banka prihvata (spec. 4.a). data-brand koristi skript u payment.html da istakne
+     karticu po broju koji kupac kuca; provera kartice je uvek na serveru. -->
+<div th:fragment="brands" class="brands-block">
+    <div class="muted">We accept</div>
+    <div class="brands" id="card-brands" role="list" aria-label="Accepted cards">
+        <span class="brand" data-brand="visa" role="listitem" title="Visa">
+            <svg width="44" height="16" viewBox="0 0 44 16" role="img" aria-label="Visa">
+                <text x="22" y="13.5" text-anchor="middle" font-family="Arial, sans-serif" font-size="15"
+                      font-weight="700" font-style="italic" fill="#1a1f71">VISA</text>
+            </svg>
+        </span>
+        <span class="brand" data-brand="mastercard" role="listitem" title="Mastercard">
+            <svg width="34" height="20" viewBox="0 0 34 20" role="img" aria-label="Mastercard">
+                <circle cx="12" cy="10" r="9" fill="#eb001b"/>
+                <circle cx="22" cy="10" r="9" fill="#f79e1b" fill-opacity=".85"/>
+            </svg>
+        </span>
+        <span class="brand" data-brand="dinacard" role="listitem" title="DinaCard">
+            <svg width="58" height="16" viewBox="0 0 58 16" role="img" aria-label="DinaCard">
+                <text x="29" y="12.5" text-anchor="middle" font-family="Arial, sans-serif" font-size="12"
+                      font-weight="700" fill="#0e4c96">Dina<tspan fill="#c8102e">Card</tspan></text>
+            </svg>
+        </span>
+    </div>
 </div>
 </body>
 </html>
