@@ -5,6 +5,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import rs.sep.psp.exception.ValidationException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 
 @Component
@@ -12,7 +13,8 @@ import java.util.Collection;
 public class PasswordPolicy {
 
     public static final int MIN_LENGTH = 12;
-    public static final int MAX_LENGTH = 128;
+    // BCryptPasswordEncoder.encode throws for longer input.
+    public static final int MAX_BYTES = 72;
     public static final int REMEMBERED_PASSWORDS = 4;
 
     private final PasswordEncoder passwordEncoder;
@@ -22,9 +24,9 @@ public class PasswordPolicy {
             throw new ValidationException("password.tooShort",
                     "Password must be at least " + MIN_LENGTH + " characters long");
         }
-        if (newPassword.length() > MAX_LENGTH) {
+        if (newPassword.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {
             throw new ValidationException("password.tooLong",
-                    "Password must be at most " + MAX_LENGTH + " characters long");
+                    "Password must be at most " + MAX_BYTES + " bytes long");
         }
         if (newPassword.chars().noneMatch(Character::isLetter) || newPassword.chars().noneMatch(Character::isDigit)) {
             throw new ValidationException("password.lettersAndDigits",
