@@ -205,6 +205,27 @@ class CardPaymentServiceTest {
     }
 
     @Test
+    void dinarCardIsRejectedForEuroPayment() {
+        form.setCurrency("EUR");
+
+        PaymentResultDTO result = pay(PAN, "MARKO MARKOVIC", "12/29", rightCvv());
+
+        assertRejected(result, card, "Card account currency RSD differs from EUR",
+                "Card cannot be used for payments in EUR");
+        verify(processing, never()).complete(any(), any(), any());
+    }
+
+    @Test
+    void euroCardIsChargedForEuroPayment() {
+        form.setCurrency("EUR");
+        account.setCurrency("EUR");
+
+        assertThat(pay(PAN, "MARKO MARKOVIC", "12/29", rightCvv()).status()).isEqualTo("SUCCEEDED");
+        verify(processing).complete(form, account, card);
+        verify(processing, never()).fail(any(), any(), any(), any());
+    }
+
+    @Test
     void usedOrExpiredFormIsNotConsumedAgain() {
         willThrow(new PaymentException("Payment is already completed or expired"))
                 .given(processing).checkForm(form, PaymentMethod.CARD);
