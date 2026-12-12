@@ -28,6 +28,7 @@ public class DemoCardSeeder implements ApplicationRunner {
 
     private static final UUID MARKO_ACCOUNT = UUID.fromString("b0000000-0000-0000-0000-000000000002");
     private static final UUID PETAR_ACCOUNT = UUID.fromString("b0000000-0000-0000-0000-000000000003");
+    private static final UUID MARKO_EUR_ACCOUNT = UUID.fromString("b0000000-0000-0000-0000-000000000004");
     private static final String SERVICE_CODE = "101";
     private static final List<String> DEMO_FORMS = List.of("2001", "2002", "2003");
 
@@ -44,7 +45,8 @@ public class DemoCardSeeder implements ApplicationRunner {
             new DemoCard(MARKO_ACCOUNT, "4111111111111111", "MARKO MARKOVIC", 12, 2029, CardStatus.ACTIVE),
             new DemoCard(PETAR_ACCOUNT, "5555555555554444", "PETAR PETROVIC", 6, 2028, CardStatus.ACTIVE),
             new DemoCard(MARKO_ACCOUNT, "4012888888881881", "MARKO MARKOVIC", 1, 2025, CardStatus.ACTIVE),
-            new DemoCard(MARKO_ACCOUNT, "5105105105105100", "MARKO MARKOVIC", 12, 2029, CardStatus.BLOCKED));
+            new DemoCard(MARKO_ACCOUNT, "5105105105105100", "MARKO MARKOVIC", 12, 2029, CardStatus.BLOCKED),
+            new DemoCard(MARKO_EUR_ACCOUNT, "2223003122003222", "MARKO MARKOVIC", 10, 2030, CardStatus.ACTIVE));
 
     @Override
     public void run(ApplicationArguments args) {
