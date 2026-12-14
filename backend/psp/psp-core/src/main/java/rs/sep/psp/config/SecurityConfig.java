@@ -41,6 +41,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments").permitAll()
+                        // Refundacija: HMAC potpis prodavca proverava RefundController.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/refunds").permitAll()
                         .requestMatchers("/checkout.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/checkout/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/checkout/*/attempts").permitAll()

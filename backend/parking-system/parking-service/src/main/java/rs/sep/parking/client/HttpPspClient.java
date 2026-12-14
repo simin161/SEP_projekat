@@ -9,6 +9,9 @@ import rs.sep.parking.common.components.HmacSigner;
 import rs.sep.parking.config.PspClientProperties;
 import rs.sep.parking.dto.psp.CreatePaymentRequest;
 import rs.sep.parking.dto.psp.CreatePaymentResponse;
+import rs.sep.parking.dto.psp.RefundRequest;
+import rs.sep.parking.dto.psp.RefundResponse;
+import rs.sep.parking.exceptions.PspRefundRejectedException;
 import rs.sep.parking.exceptions.PspUnavailableException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -23,6 +26,7 @@ import java.util.UUID;
 public class HttpPspClient implements PspClient {
 
     static final String PAYMENTS_PATH = "/api/v1/payments";
+    static final String REFUNDS_PATH = "/api/v1/refunds";
 
     private final RestClient pspRestClient;
     private final PspClientProperties properties;
@@ -63,6 +67,37 @@ public class HttpPspClient implements PspClient {
                         throw new PspUnavailableException("PSP answered " + res.getStatusCode().value());
                     })
                     .body(CreatePaymentResponse.class);
+        } catch (ResourceAccessException e) {
+            throw new PspUnavailableException("PSP is not reachable", e);
+        }
+    }
+
+    @Override
+    public RefundResponse refund(RefundRequest request) {
+        byte[] body = jsonMapper.writeValueAsBytes(request);
+        long timestamp = clock.instant().getEpochSecond();
+        String nonce = UUID.randomUUID().toString();
+        String signature = signer.sign(properties.apiSecret(), "POST", REFUNDS_PATH, timestamp, nonce, body);
+
+        try {
+            return pspRestClient.post()
+                    .uri(REFUNDS_PATH)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header("X-Merchant-Id", properties.merchantId())
+                    .header("X-Timestamp", Long.toString(timestamp))
+                    .header("X-Nonce", nonce)
+                    .header("X-Signature", signature)
+                    // Jedna refundacija po placanju; PSP je i bez ovoga idempotentan po paymentId.
+                    .header("Idempotency-Key", "refund-" + request.merchantOrderId())
+                    .body(body)
+                    .retrieve()
+                    .onStatus(HttpStatusCode::is5xxServerError, (req, res) -> {
+                        throw new PspUnavailableException("PSP answered " + res.getStatusCode().value());
+                    })
+                    .onStatus(status -> status.value() == 404 || status.value() == 409, (req, res) -> {
+                        throw new PspRefundRejectedException("PSP rejected refund: " + res.getStatusCode().value());
+                    })
+                    .body(RefundResponse.class);
         } catch (ResourceAccessException e) {
             throw new PspUnavailableException("PSP is not reachable", e);
         }

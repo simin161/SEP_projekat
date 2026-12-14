@@ -45,6 +45,37 @@ class RestBankClientTest {
     }
 
     @Test
+    void refundSendsSignedPaymentKeyAndParsesResult() {
+        AtomicReference<String> sentBody = new AtomicReference<>();
+        AtomicReference<String> sentSignature = new AtomicReference<>();
+
+        bank.expect(requestTo("http://bank.test/api/psp/refunds"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(request -> {
+                    sentBody.set(((MockClientHttpRequest) request).getBodyAsString());
+                    sentSignature.set(request.getHeaders().getFirst(HmacSigner.SIGNATURE_HEADER));
+                })
+                .andRespond(withStatus(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body("""
+                        {"paymentId":"100052","status":"SUCCEEDED","amount":350.00,"currency":"RSD",
+                         "globalTransactionId":"gtid-refund","paymentTransactionId":"gtid-payment",
+                         "refundedAt":"2026-12-05T12:00:00Z"}
+                        """));
+
+        BankRefundResult result = client.refund("PARKING-001", 17, Instant.parse("2026-12-05T11:59:59.123Z"));
+
+        bank.verify();
+        assertThat(sentSignature.get()).isEqualTo(new HmacSigner(SECRET).signPost("/api/psp/refunds",
+                String.valueOf(NOW.getEpochSecond()), sentBody.get()));
+        assertThat(sentBody.get())
+                .contains("\"merchantId\":\"PARKING-001\"")
+                .contains("\"stan\":17")
+                .contains("\"pspTimestamp\":\"2026-12-05T11:59:59.123Z\"");
+        assertThat(result.status()).isEqualTo("SUCCEEDED");
+        assertThat(result.amount()).isEqualByComparingTo("350.00");
+        assertThat(result.globalTransactionId()).isEqualTo("gtid-refund");
+    }
+
+    @Test
     void createFormSendsSignedBodyAndParsesResponse() {
         AtomicReference<String> sentBody = new AtomicReference<>();
         AtomicReference<String> sentSignature = new AtomicReference<>();

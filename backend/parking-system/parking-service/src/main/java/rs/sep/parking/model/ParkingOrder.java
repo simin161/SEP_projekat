@@ -74,6 +74,14 @@ public class ParkingOrder extends BaseEntity {
 
     private String globalTransactionId;
 
+    /** Koliko puta je RefundJob vec pitao PSP za povracaj ove porudzbine. */
+    @Column(nullable = false)
+    @Builder.Default
+    private int refundAttempts = 0;
+
+    /** Kad RefundJob sme ponovo da pokusa; null = odmah. */
+    private Instant refundNextAttemptAt;
+
     @Column(nullable = false)
     private Instant expiresAt;
 
