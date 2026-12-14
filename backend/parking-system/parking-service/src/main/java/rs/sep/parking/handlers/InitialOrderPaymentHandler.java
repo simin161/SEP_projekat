@@ -47,7 +47,7 @@ public class InitialOrderPaymentHandler implements OrderPaymentHandler {
             return;
         }
         if (status == OrderStatus.EXPIRED || status == OrderStatus.FAILED) {
-            requireRefund(order, StatusReasons.LATE_PAYMENT);
+            requireRefund(order, event, StatusReasons.LATE_PAYMENT);
             return;
         }
         if (status != OrderStatus.PENDING_PAYMENT) {
@@ -57,7 +57,7 @@ public class InitialOrderPaymentHandler implements OrderPaymentHandler {
 
         Optional<StatusReasons> mismatch = paymentMatcher.mismatchReason(order, event);
         if (mismatch.isPresent()) {
-            requireRefund(order, mismatch.get());
+            requireRefund(order, event, mismatch.get());
             return;
         }
 
@@ -68,7 +68,7 @@ public class InitialOrderPaymentHandler implements OrderPaymentHandler {
                 .orElseThrow(() -> new IllegalStateException("Vehicle " + vehicleId + " of order "
                         + order.getId() + " not found"));
         if (parkingSessionRepository.existsActiveForVehicle(vehicleId, clock.instant())) {
-            requireRefund(order, StatusReasons.VEHICLE_ALREADY_ACTIVE);
+            requireRefund(order, event, StatusReasons.VEHICLE_ALREADY_ACTIVE);
             return;
         }
 
@@ -98,8 +98,21 @@ public class InitialOrderPaymentHandler implements OrderPaymentHandler {
         changeStatus(order, to, reason);
     }
 
-    private void requireRefund(ParkingOrder order, StatusReasons reason) {
+    /**
+     * Placanje je proslo, ali se sesija ne aktivira: novac treba vratiti. Pamte se ID-jevi bas tog
+     * placanja (iz webhook-a), jer po njima RefundJob trazi povracaj od PSP-a.
+     */
+    private void requireRefund(ParkingOrder order, PspEvent event, StatusReasons reason) {
         log.warn("Order {} was paid but cannot be activated ({}), refund required", order.getId(), reason);
+        if (order.getPspPaymentId() != null && !order.getPspPaymentId().equals(event.paymentId())) {
+            // Vraca se ono sto je naplaceno: placanje iz dogadjaja, ne ono koje je porudzbina ocekivala.
+            log.warn("Order {} expected payment {}, refunding charged payment {}", order.getId(),
+                    order.getPspPaymentId(), event.paymentId());
+        }
+        order.setPspPaymentId(event.paymentId());
+        order.setGlobalTransactionId(event.globalTransactionId());
+        order.setRefundAttempts(0);
+        order.setRefundNextAttemptAt(null);
         changeStatus(order, OrderStatus.REFUND_REQUIRED, reason);
     }
 

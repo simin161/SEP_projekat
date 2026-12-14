@@ -8,8 +8,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import rs.sep.parking.model.ParkingOrder;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -36,4 +38,23 @@ public interface ParkingOrderRepository extends JpaRepository<ParkingOrder, UUID
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT o FROM ParkingOrder o WHERE o.merchantOrderId = :merchantOrderId")
     Optional<ParkingOrder> findLockedByMerchantOrderId(String merchantOrderId);
+
+    /**
+     * RefundJob: porudzbine koje cekaju povracaj i kojima je doslo vreme za (novi) pokusaj. SKIP LOCKED:
+     * dve instance servisa ne uzimaju iste redove.
+     */
+    @Query(value = """
+            SELECT id FROM parking_order
+            WHERE status = 'REFUND_REQUIRED'
+              AND (refund_next_attempt_at IS NULL OR refund_next_attempt_at <= :now)
+            ORDER BY updated_at
+            LIMIT :limit
+            FOR UPDATE SKIP LOCKED
+            """, nativeQuery = true)
+    List<UUID> lockDueRefunds(@Param("now") Instant now, @Param("limit") int limit);
+
+    /** Uzete porudzbine se "zakupe" do {@code until}, da ih niko drugi ne uzme dok traje poziv PSP-u. */
+    @Modifying
+    @Query("update ParkingOrder o set o.refundNextAttemptAt = :until where o.id in :ids")
+    int leaseRefunds(@Param("ids") Collection<UUID> ids, @Param("until") Instant until);
 }

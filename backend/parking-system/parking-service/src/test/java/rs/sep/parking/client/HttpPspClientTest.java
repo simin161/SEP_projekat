@@ -13,6 +13,9 @@ import rs.sep.parking.common.components.HmacSigner;
 import rs.sep.parking.config.PspClientProperties;
 import rs.sep.parking.dto.psp.CreatePaymentRequest;
 import rs.sep.parking.dto.psp.CreatePaymentResponse;
+import rs.sep.parking.dto.psp.RefundRequest;
+import rs.sep.parking.dto.psp.RefundResponse;
+import rs.sep.parking.exceptions.PspRefundRejectedException;
 import rs.sep.parking.exceptions.PspUnavailableException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -150,5 +153,49 @@ class HttpPspClientTest {
 
     private static CreatePaymentRequest request(String merchantOrderId, String amount) {
         return new CreatePaymentRequest(merchantOrderId, amount, "RSD", Instant.parse("2026-11-24T19:00:00Z"));
+    }
+
+    // --- refund ---
+
+    private static final String REFUND_URL = "http://psp.test/api/v1/refunds";
+
+    @Test
+    void refundSendsSignedRequestAndParsesResponse() {
+        psp.expect(requestTo(REFUND_URL))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("X-Merchant-Id", "parking-test"))
+                .andExpect(content().string("""
+                        {"paymentId":"p-1","merchantOrderId":"o-1"}"""))
+                .andExpect(request -> {
+                    MockClientHttpRequest sent = (MockClientHttpRequest) request;
+                    String expected = signer.sign("test-secret", "POST", "/api/v1/refunds", 1795548600L,
+                            sent.getHeaders().getFirst("X-Nonce"), sent.getBodyAsBytes());
+                    assertThat(sent.getHeaders().getFirst("X-Signature")).isEqualTo(expected);
+                })
+                .andRespond(withStatus(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body("""
+                        {"refundId":"r-1","paymentId":"p-1","merchantOrderId":"o-1","status":"SUCCEEDED",
+                         "amount":100.00,"currency":"RSD","refundedAt":"2026-11-24T19:30:00Z"}"""));
+
+        RefundResponse response = client.refund(new RefundRequest("p-1", "o-1"));
+
+        assertThat(response.status()).isEqualTo("SUCCEEDED");
+        assertThat(response.refundId()).isEqualTo("r-1");
+        psp.verify();
+    }
+
+    @Test
+    void refundRejectedByPspIsReportedAsRejected() {
+        psp.expect(requestTo(REFUND_URL)).andRespond(withStatus(HttpStatus.CONFLICT));
+
+        assertThatThrownBy(() -> client.refund(new RefundRequest("p-1", "o-1")))
+                .isInstanceOf(PspRefundRejectedException.class);
+    }
+
+    @Test
+    void refundWithPspDownIsUnavailable() {
+        psp.expect(requestTo(REFUND_URL)).andRespond(withStatus(HttpStatus.BAD_GATEWAY));
+
+        assertThatThrownBy(() -> client.refund(new RefundRequest("p-1", "o-1")))
+                .isInstanceOf(PspUnavailableException.class);
     }
 }

@@ -158,6 +158,26 @@ class InitialOrderPaymentHandlerTest {
         verifyNoInteractions(sessionActivatorService, statusHistoryService, vehicleRepository, parkingSessionRepository);
     }
 
+    @Test
+    void lateSuccessOfOrderWithoutPaymentIdStoresTheChargedPayment() {
+        ParkingOrder order = order(EXPIRED);
+        order.setPspPaymentId(null);
+
+        handler.onSucceeded(order, event(PspEventType.PAYMENT_SUCCEEDED, "100.00"));
+
+        assertRefundRequired(order, EXPIRED, StatusReasons.LATE_PAYMENT);
+    }
+
+    @Test
+    void paymentIdMismatchRefundsTheChargedPayment() {
+        ParkingOrder order = order(PENDING_PAYMENT);
+        order.setPspPaymentId("p-other");
+
+        handler.onSucceeded(order, event(PspEventType.PAYMENT_SUCCEEDED, "100.00"));
+
+        assertRefundRequired(order, PENDING_PAYMENT, StatusReasons.PAYMENT_ID_MISMATCH);
+    }
+
     // --- payment.expired ---
 
     @Test
@@ -213,6 +233,10 @@ class InitialOrderPaymentHandlerTest {
 
     private void assertRefundRequired(ParkingOrder order, OrderStatus from, StatusReasons reason) {
         assertThat(order.getStatus()).isEqualTo(REFUND_REQUIRED);
+        // RefundJob trazi povracaj po ovim ID-jevima, pa moraju biti sacuvani.
+        assertThat(order.getPspPaymentId()).isEqualTo("p-1");
+        assertThat(order.getGlobalTransactionId()).isEqualTo("GTX-1");
+        assertThat(order.getRefundNextAttemptAt()).isNull();
         verify(statusHistoryService).recordPaymentStatusChange(StatusEntityType.ORDER, null, from, REFUND_REQUIRED, reason);
         verify(sessionActivatorService, never()).activate(any(), any());
     }
