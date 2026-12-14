@@ -399,9 +399,9 @@
         <mxCell id="s2-35" value="Sesija je već EXPIRED: produženje je nemoguće. Sesija ostaje EXPIRED, order → REFUND_REQUIRED, extension REJECTED." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
           <mxGeometry x="375.0" y="1455" width="340" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="s2-36" value="refund(paymentId)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="s2-36" value="RefundJob: POST /api/v1/refunds (HMAC, Idempotency-Key)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="545.0" y="1513" as="sourcePoint" />
+            <mxPoint x="335.0" y="1513" as="sourcePoint" />
             <mxPoint x="755.0" y="1513" as="targetPoint" />
           </mxGeometry>
         </mxCell>
@@ -417,14 +417,14 @@
             <mxPoint x="755.0" y="1603" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="s2-39" value="webhook refund.succeeded (eventId)" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="s2-39" value="200 {status: SUCCEEDED}" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="755.0" y="1648" as="sourcePoint" />
-            <mxPoint x="545.0" y="1648" as="targetPoint" />
+            <mxPoint x="335.0" y="1648" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="s2-40" value="order → REFUNDED." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="445.0" y="1693" width="200" height="30" as="geometry" />
+        <mxCell id="s2-40" value="order → REFUNDED (+ status_change). Greška ili PSP nedostupan → novi pokušaj za 1, 2, 4 … najviše 60 min; PSP odbije (404/409) → ponovo za 6 h. Webhook refund.succeeded parking samo potvrđuje (200)." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="170" y="1693" width="400" height="53" as="geometry" />
         </mxCell>
         <mxCell id="s2-41" value="Ako webhook izostane: reconciler pita PSP (GET /payments?merchantOrderId=…) i primenjuje isto pravilo, kao u sekvenci kartice (strana 1)." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
           <mxGeometry x="380.0" y="1765" width="330" height="53" as="geometry" />
