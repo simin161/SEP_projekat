@@ -441,7 +441,7 @@
     </mxGraphModel>
   </diagram>
   <diagram id="p3" name="3. Mašine stanja">
-    <mxGraphModel dx="2224" dy="1367" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1250" pageHeight="1360" math="0" shadow="0">
+    <mxGraphModel dx="2224" dy="1367" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1250" pageHeight="1390" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -638,7 +638,7 @@
           <mxGeometry height="70" width="320" x="870" y="580" as="geometry" />
         </mxCell>
         <mxCell id="c56" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=2;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=14;dashed=1;fillColor=#FBFBFB;strokeColor=#999999;fontSize=13;" value="ParkingOrder (parking servis) — tip INITIAL ili EXTENSION" vertex="1">
-          <mxGeometry height="250" width="1200" x="20" y="740" as="geometry" />
+          <mxGeometry height="280" width="1200" x="20" y="740" as="geometry" />
         </mxCell>
         <mxCell id="c57" parent="1" style="ellipse;html=1;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
           <mxGeometry height="20" width="20" x="40" y="835" as="geometry" />
@@ -682,8 +682,8 @@
         <mxCell id="c70" edge="1" parent="1" source="c58" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="c62" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c71" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;whiteSpace=wrap;fontSize=10;align=left;" value="rok cene istekao" vertex="1">
-          <mxGeometry height="18" width="120" x="165" y="885" as="geometry" />
+        <mxCell id="c71" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;whiteSpace=wrap;fontSize=10;align=left;" value="rok cene istekao /&lt;br&gt;payment.expired" vertex="1">
+          <mxGeometry height="28" width="140" x="165" y="880" as="geometry" />
         </mxCell>
         <mxCell id="c72" edge="1" parent="1" source="c58" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.8;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c61" value="">
           <mxGeometry relative="1" as="geometry">
@@ -693,7 +693,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="c73" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;whiteSpace=wrap;fontSize=10;align=left;" value="payment.expired" vertex="1">
+        <mxCell id="c73" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;whiteSpace=wrap;fontSize=10;align=left;" value="payment.failed" vertex="1">
           <mxGeometry height="18" width="135" x="316" y="896" as="geometry" />
         </mxCell>
         <mxCell id="c74" edge="1" parent="1" source="c59" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.8;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c63" value="">
@@ -713,20 +713,52 @@
         <mxCell id="c77" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;whiteSpace=wrap;fontSize=10;align=left;" value="refund.succeeded" vertex="1">
           <mxGeometry height="18" width="85" x="875" y="922" as="geometry" />
         </mxCell>
+        <mxCell id="c56a" edge="1" parent="1" source="c58" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.8;entryY=0;entryDx=0;entryDy=0;" target="c63" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="160" y="795" />
+              <mxPoint x="900" y="795" />
+              <mxPoint x="900" y="900" />
+              <mxPoint x="832" y="900" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c56b" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;whiteSpace=wrap;fontSize=10;align=left;" value="plaćeno, ali iznos / valuta / paymentId ne odgovaraju ili vozilo već ima aktivnu sesiju" vertex="1">
+          <mxGeometry height="28" width="420" x="475" y="766" as="geometry" />
+        </mxCell>
+        <mxCell id="c56c" edge="1" parent="1" source="c62" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="c63" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="160" y="992" />
+              <mxPoint x="775" y="992" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c56d" edge="1" parent="1" source="c61" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="c63" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="450" y="992" />
+              <mxPoint x="775" y="992" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c56e" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;whiteSpace=wrap;fontSize=10;align=left;" value="kasna uplata (payment.succeeded)" vertex="1">
+          <mxGeometry height="18" width="260" x="175" y="996" as="geometry" />
+        </mxCell>
         <mxCell id="c78" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=2;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=14;dashed=1;fillColor=#FBFBFB;strokeColor=#999999;fontSize=13;" value="ParkingSession (parking servis) — pravilo za istek tokom produženja (specijalni slučaj 7)" vertex="1">
-          <mxGeometry height="310" width="1200" x="20" y="1020" as="geometry" />
+          <mxGeometry height="310" width="1200" x="20" y="1050" as="geometry" />
         </mxCell>
         <mxCell id="c79" parent="1" style="ellipse;html=1;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
-          <mxGeometry height="20" width="20" x="40" y="1115" as="geometry" />
+          <mxGeometry height="20" width="20" x="40" y="1145" as="geometry" />
         </mxCell>
         <mxCell id="c80" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontSize=11;fontStyle=1;arcSize=30;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="ACTIVE" vertex="1">
-          <mxGeometry height="50" width="140" x="100" y="1100" as="geometry" />
+          <mxGeometry height="50" width="140" x="100" y="1130" as="geometry" />
         </mxCell>
         <mxCell id="c81" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontSize=11;fontStyle=1;arcSize=30;fillColor=#fff2cc;strokeColor=#d6b656;" value="EXPIRED_PENDING_EXTENSION&lt;br&gt;&lt;span style=&#39;font-weight:normal&#39;&gt;grace = TTL forme (npr. 10 min)&lt;/span&gt;" vertex="1">
-          <mxGeometry height="60" width="240" x="420" y="1095" as="geometry" />
+          <mxGeometry height="60" width="240" x="420" y="1125" as="geometry" />
         </mxCell>
         <mxCell id="c82" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontSize=11;fontStyle=1;arcSize=30;fillColor=#f5f5f5;strokeColor=#666666;" value="EXPIRED" vertex="1">
-          <mxGeometry height="44" width="240" x="420" y="1240" as="geometry" />
+          <mxGeometry height="44" width="240" x="420" y="1270" as="geometry" />
         </mxCell>
         <mxCell id="c83" edge="1" parent="1" source="c79" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c80" value="">
           <mxGeometry relative="1" as="geometry" />
@@ -734,50 +766,50 @@
         <mxCell id="c84" edge="1" parent="1" source="c80" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.2;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.8;entryDx=0;entryDy=0;" target="c80" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="128" y="1185" />
-              <mxPoint x="85" y="1185" />
-              <mxPoint x="85" y="1140" />
+              <mxPoint x="128" y="1215" />
+              <mxPoint x="85" y="1215" />
+              <mxPoint x="85" y="1170" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="c85" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;whiteSpace=wrap;fontSize=10;align=left;" value="produženje uspelo:&lt;br&gt;end += trajanje" vertex="1">
-          <mxGeometry height="32" width="140" x="30" y="1192" as="geometry" />
+          <mxGeometry height="32" width="140" x="30" y="1222" as="geometry" />
         </mxCell>
         <mxCell id="c86" edge="1" parent="1" source="c80" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c81" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="c87" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;whiteSpace=wrap;fontSize=10;align=left;" value="istek, a produženje PENDING" vertex="1">
-          <mxGeometry height="18" width="170" x="245" y="1103" as="geometry" />
+          <mxGeometry height="18" width="170" x="245" y="1133" as="geometry" />
         </mxCell>
         <mxCell id="c88" edge="1" parent="1" source="c80" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c82" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="170" y="1262" />
+              <mxPoint x="170" y="1292" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="c89" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;whiteSpace=wrap;fontSize=10;align=left;" value="istek, nema produženja" vertex="1">
-          <mxGeometry height="18" width="140" x="180" y="1240" as="geometry" />
+          <mxGeometry height="18" width="140" x="180" y="1270" as="geometry" />
         </mxCell>
         <mxCell id="c90" edge="1" parent="1" source="c81" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="c80" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="540" y="1065" />
-              <mxPoint x="170" y="1065" />
+              <mxPoint x="540" y="1095" />
+              <mxPoint x="170" y="1095" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="c91" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;whiteSpace=wrap;fontSize=10;align=center;" value="uplata potvrđena u grace periodu → end = stari_end + trajanje" vertex="1">
-          <mxGeometry height="18" width="340" x="190" y="1046" as="geometry" />
+          <mxGeometry height="18" width="340" x="190" y="1076" as="geometry" />
         </mxCell>
         <mxCell id="c92" edge="1" parent="1" source="c81" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="c82" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="c93" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;whiteSpace=wrap;fontSize=10;align=left;" value="neuspeh / otkaz, ili potvrda posle grace → refund" vertex="1">
-          <mxGeometry height="32" width="140" x="548" y="1192" as="geometry" />
+          <mxGeometry height="32" width="140" x="548" y="1222" as="geometry" />
         </mxCell>
         <mxCell id="c94" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;Pravilo:&lt;/b&gt; važi trenutak inicijalizacije produženja. Produženje pokrenuto dok je sesija ACTIVE računa se od starog kraja (neprekidna pokrivenost), ako uplata stigne u grace periodu. Kasnija potvrda → automatski refund, sesija ostaje EXPIRED.&lt;br&gt;&lt;br&gt;&lt;b&gt;Paralelno produženje:&lt;/b&gt; CREATE UNIQUE INDEX ON extension(session_id) WHERE status = &#39;PENDING&#39; + @Version na sesiji.&lt;br&gt;&lt;br&gt;&lt;b&gt;Obaveštenje:&lt;/b&gt; posle uspešnog produženja ažurira se red u scheduled_notification (novo vreme slanja)." vertex="1">
-          <mxGeometry height="220" width="470" x="720" y="1060" as="geometry" />
+          <mxGeometry height="220" width="470" x="720" y="1090" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

@@ -1,6 +1,6 @@
 <mxfile host="Electron" agent="Claude" pages="8">
   <diagram id="s1" name="1. Sekvenca: plaćanje karticom">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1340" pageHeight="2114" math="0" shadow="0">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1340" pageHeight="2300" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -8,37 +8,46 @@
           <mxGeometry x="40" y="10" width="1260" height="36" as="geometry" />
         </mxCell>
         <mxCell id="s1-2" value="Vozač (browser)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fontStyle=1;fontSize=12;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
-          <mxGeometry x="40" y="60" width="170" height="1898" as="geometry" />
+          <mxGeometry x="40" y="60" width="170" height="2132" as="geometry" />
         </mxCell>
         <mxCell id="s1-3" value="Parking servis" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fontStyle=1;fontSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="250" y="60" width="170" height="1898" as="geometry" />
+          <mxGeometry x="250" y="60" width="170" height="2132" as="geometry" />
         </mxCell>
         <mxCell id="s1-4" value="PSP core" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fontStyle=1;fontSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="460" y="60" width="170" height="1898" as="geometry" />
+          <mxGeometry x="460" y="60" width="170" height="2132" as="geometry" />
         </mxCell>
         <mxCell id="s1-5" value="Card / IPS QR plug-in" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fontStyle=1;fontSize=12;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
-          <mxGeometry x="670" y="60" width="170" height="1898" as="geometry" />
+          <mxGeometry x="670" y="60" width="170" height="2132" as="geometry" />
         </mxCell>
         <mxCell id="s1-6" value="Kafka" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fontStyle=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
-          <mxGeometry x="880" y="60" width="170" height="1898" as="geometry" />
+          <mxGeometry x="880" y="60" width="170" height="2132" as="geometry" />
         </mxCell>
         <mxCell id="s1-7" value="Banka (mock)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fontStyle=1;fontSize=12;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
-          <mxGeometry x="1090" y="60" width="170" height="1898" as="geometry" />
+          <mxGeometry x="1090" y="60" width="170" height="2132" as="geometry" />
         </mxCell>
         <mxCell id="s1-8" value="par  [pregledač i callback teku istovremeno]" style="shape=umlFrame;whiteSpace=wrap;html=1;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=5;fontSize=11;fillColor=none;height=26;width=278;" vertex="1" parent="1">
-          <mxGeometry x="30.0" y="961" width="1240.0" height="431" as="geometry" />
+          <mxGeometry x="30.0" y="1051" width="1240.0" height="431" as="geometry" />
         </mxCell>
         <mxCell id="s1-9" value="" style="html=1;endArrow=none;dashed=1;strokeColor=#666666;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="30.0" y="1147" as="sourcePoint" />
-            <mxPoint x="1270.0" y="1147" as="targetPoint" />
+            <mxPoint x="30.0" y="1237" as="sourcePoint" />
+            <mxPoint x="1270.0" y="1237" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-10" value="[callback banke]" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="38.0" y="1150" width="1224.0" height="20" as="geometry" />
+          <mxGeometry x="38.0" y="1240" width="1224.0" height="20" as="geometry" />
         </mxCell>
         <mxCell id="s1-11" value="alt  [callback ili webhook izostao]" style="shape=umlFrame;whiteSpace=wrap;html=1;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=5;fontSize=11;fillColor=none;height=26;width=228;" vertex="1" parent="1">
-          <mxGeometry x="30.0" y="1661" width="1240.0" height="269" as="geometry" />
+          <mxGeometry x="30.0" y="1895" width="1240.0" height="269" as="geometry" />
+        </mxCell>
+        <mxCell id="s1-48" value="alt  [iznos, valuta i paymentId odgovaraju, vozilo nema aktivnu sesiju]" style="shape=umlFrame;whiteSpace=wrap;html=1;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=5;fontSize=11;fillColor=none;height=26;width=440;" vertex="1" parent="1">
+          <mxGeometry x="30.0" y="1520" width="1240.0" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="s1-49" value="" style="html=1;endArrow=none;dashed=1;strokeColor=#666666;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="30.0" y="1630" as="sourcePoint" />
+            <mxPoint x="1270.0" y="1630" as="targetPoint" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="s1-12" value="POST /orders (zona, vozilo, trajanje)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
@@ -51,171 +60,189 @@
         </mxCell>
         <mxCell id="s1-14" value="POST /api/v1/payments (HMAC, Idempotency-Key)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="335.0" y="266" as="sourcePoint" />
-            <mxPoint x="545.0" y="266" as="targetPoint" />
+            <mxPoint x="335.0" y="356" as="sourcePoint" />
+            <mxPoint x="545.0" y="356" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-15" value="Provera potpisa i nonce-a. payment CREATED; UNIQUE(merchant_id, merchant_order_id)." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="395.0" y="311" width="300" height="40" as="geometry" />
+          <mxGeometry x="395.0" y="401" width="300" height="40" as="geometry" />
         </mxCell>
         <mxCell id="s1-16" value="201 {paymentId, checkoutUrl}" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="545.0" y="369" as="sourcePoint" />
-            <mxPoint x="335.0" y="369" as="targetPoint" />
+            <mxPoint x="545.0" y="459" as="sourcePoint" />
+            <mxPoint x="335.0" y="459" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-17" value="redirect → checkoutUrl" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="335.0" y="414" as="sourcePoint" />
-            <mxPoint x="125.0" y="414" as="targetPoint" />
+            <mxPoint x="335.0" y="504" as="sourcePoint" />
+            <mxPoint x="125.0" y="504" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-18" value="checkout: bira KARTICA" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="125.0" y="459" as="sourcePoint" />
-            <mxPoint x="545.0" y="459" as="targetPoint" />
+            <mxPoint x="125.0" y="549" as="sourcePoint" />
+            <mxPoint x="545.0" y="549" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-19" value="payment → PROCESSING; payment_attempt INITIATED, novi STAN i PSP_TIMESTAMP." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="395.0" y="504" width="300" height="40" as="geometry" />
+          <mxGeometry x="395.0" y="594" width="300" height="40" as="geometry" />
         </mxCell>
         <mxCell id="s1-20" value="initiate(attemptId, amount, currency) — REST/mTLS" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="545.0" y="562" as="sourcePoint" />
-            <mxPoint x="755.0" y="562" as="targetPoint" />
+            <mxPoint x="545.0" y="652" as="sourcePoint" />
+            <mxPoint x="755.0" y="652" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-21" value="MERCHANT_ID, AMOUNT, CURRENCY, STAN, PSP_TIMESTAMP (HMAC)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="755.0" y="607" as="sourcePoint" />
-            <mxPoint x="1175.0" y="607" as="targetPoint" />
+            <mxPoint x="755.0" y="697" as="sourcePoint" />
+            <mxPoint x="1175.0" y="697" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-22" value="Provera PSP-a i MERCHANT_ID. payment_form NEW sa TTL." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="1055.0" y="652" width="240" height="40" as="geometry" />
+          <mxGeometry x="1055.0" y="742" width="240" height="40" as="geometry" />
         </mxCell>
         <mxCell id="s1-23" value="PAYMENT_URL, PAYMENT_ID" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1175.0" y="710" as="sourcePoint" />
-            <mxPoint x="755.0" y="710" as="targetPoint" />
+            <mxPoint x="1175.0" y="800" as="sourcePoint" />
+            <mxPoint x="755.0" y="800" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-24" value="action: REDIRECT(PAYMENT_URL); attempt PENDING" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="755.0" y="755" as="sourcePoint" />
-            <mxPoint x="545.0" y="755" as="targetPoint" />
+            <mxPoint x="755.0" y="845" as="sourcePoint" />
+            <mxPoint x="545.0" y="845" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-25" value="redirect → forma banke" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="545.0" y="800" as="sourcePoint" />
-            <mxPoint x="125.0" y="800" as="targetPoint" />
+            <mxPoint x="545.0" y="890" as="sourcePoint" />
+            <mxPoint x="125.0" y="890" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-26" value="PAN, SECURITY_CODE, CARD_HOLDER_NAME, MM/YY → Plati" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="125.0" y="845" as="sourcePoint" />
-            <mxPoint x="1175.0" y="845" as="targetPoint" />
+            <mxPoint x="125.0" y="935" as="sourcePoint" />
+            <mxPoint x="1175.0" y="935" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-27" value="Validacija: Luhn, datum, forma NEW i nije istekla. CVV se proverava ponovnim računanjem, ne čuva se. Atomski UPDATE rezervacije; forma → USED." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="1015.0" y="890" width="320" height="53" as="geometry" />
+          <mxGeometry x="1015.0" y="980" width="320" height="53" as="geometry" />
         </mxCell>
         <mxCell id="s1-28" value="redirect → PSP /checkout/return" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1175.0" y="999" as="sourcePoint" />
-            <mxPoint x="125.0" y="999" as="targetPoint" />
+            <mxPoint x="1175.0" y="1089" as="sourcePoint" />
+            <mxPoint x="125.0" y="1089" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-29" value="GET /checkout/return" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="125.0" y="1044" as="sourcePoint" />
-            <mxPoint x="545.0" y="1044" as="targetPoint" />
+            <mxPoint x="125.0" y="1134" as="sourcePoint" />
+            <mxPoint x="545.0" y="1134" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-30" value="Prikazuje „obrada u toku“ i čeka konačan status (polling)." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="415.0" y="1089" width="260" height="40" as="geometry" />
+          <mxGeometry x="415.0" y="1179" width="260" height="40" as="geometry" />
         </mxCell>
         <mxCell id="s1-31" value="callback: status, STAN, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1175.0" y="1193" as="sourcePoint" />
-            <mxPoint x="755.0" y="1193" as="targetPoint" />
+            <mxPoint x="1175.0" y="1283" as="sourcePoint" />
+            <mxPoint x="755.0" y="1283" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-32" value="AttemptResult → psp.attempt-results" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="755.0" y="1238" as="sourcePoint" />
-            <mxPoint x="965.0" y="1238" as="targetPoint" />
+            <mxPoint x="755.0" y="1328" as="sourcePoint" />
+            <mxPoint x="965.0" y="1328" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-33" value="consume (idempotentno po eventId)" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="965.0" y="1283" as="sourcePoint" />
-            <mxPoint x="545.0" y="1283" as="targetPoint" />
+            <mxPoint x="965.0" y="1373" as="sourcePoint" />
+            <mxPoint x="545.0" y="1373" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-34" value="Uslovni UPDATE → SUCCEEDED + outbox red (ista transakcija)." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="415.0" y="1328" width="260" height="40" as="geometry" />
+          <mxGeometry x="415.0" y="1418" width="260" height="40" as="geometry" />
         </mxCell>
         <mxCell id="s1-35" value="webhook payment.succeeded (HMAC, eventId)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="545.0" y="1410" as="sourcePoint" />
-            <mxPoint x="335.0" y="1410" as="targetPoint" />
+            <mxPoint x="545.0" y="1500" as="sourcePoint" />
+            <mxPoint x="335.0" y="1500" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="s1-36" value="Provera iznosa i valute → kreira sesiju (ACTIVE), order PAID → COMPLETED, zakazuje obaveštenje (5 min pre isteka)." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="185.0" y="1455" width="300" height="53" as="geometry" />
+        <mxCell id="s1-36" value="Provera iznosa, valute i paymentId; zaključava vozilo i proverava da nema aktivnu sesiju → kreira sesiju (ACTIVE, početak = trenutak potvrde, kraj = početak + plaćeno trajanje), order PAID → COMPLETED, čuva GLOBAL_TRANSACTION_ID, zakazuje obaveštenje (5 min pre isteka)." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="185.0" y="1552" width="330" height="66" as="geometry" />
         </mxCell>
         <mxCell id="s1-37" value="200 OK" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="335.0" y="1526" as="sourcePoint" />
-            <mxPoint x="545.0" y="1526" as="targetPoint" />
+            <mxPoint x="335.0" y="1760" as="sourcePoint" />
+            <mxPoint x="545.0" y="1760" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-38" value="redirect → SUCCESS_URL (samo paymentId, status se ne veruje)" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="545.0" y="1571" as="sourcePoint" />
-            <mxPoint x="125.0" y="1571" as="targetPoint" />
+            <mxPoint x="545.0" y="1805" as="sourcePoint" />
+            <mxPoint x="125.0" y="1805" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-39" value="GET /orders/{id} (status iz parking baze)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="125.0" y="1616" as="sourcePoint" />
-            <mxPoint x="335.0" y="1616" as="targetPoint" />
+            <mxPoint x="125.0" y="1850" as="sourcePoint" />
+            <mxPoint x="335.0" y="1850" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-40" value="reconciler: status(attemptId)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="545.0" y="1699" as="sourcePoint" />
-            <mxPoint x="755.0" y="1699" as="targetPoint" />
+            <mxPoint x="545.0" y="1933" as="sourcePoint" />
+            <mxPoint x="755.0" y="1933" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-41" value="status po MERCHANT_ID + STAN + PSP_TIMESTAMP" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="755.0" y="1744" as="sourcePoint" />
-            <mxPoint x="1175.0" y="1744" as="targetPoint" />
+            <mxPoint x="755.0" y="1978" as="sourcePoint" />
+            <mxPoint x="1175.0" y="1978" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-42" value="status, GLOBAL_TRANSACTION_ID" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1175.0" y="1789" as="sourcePoint" />
-            <mxPoint x="755.0" y="1789" as="targetPoint" />
+            <mxPoint x="1175.0" y="2023" as="sourcePoint" />
+            <mxPoint x="755.0" y="2023" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-43" value="reconciler: GET /payments?merchantOrderId=…" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="335.0" y="1834" as="sourcePoint" />
-            <mxPoint x="545.0" y="1834" as="targetPoint" />
+            <mxPoint x="335.0" y="2068" as="sourcePoint" />
+            <mxPoint x="545.0" y="2068" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="s1-44" value="status, globalTransactionId" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="545.0" y="1879" as="sourcePoint" />
-            <mxPoint x="335.0" y="1879" as="targetPoint" />
+            <mxPoint x="545.0" y="2113" as="sourcePoint" />
+            <mxPoint x="335.0" y="2113" as="targetPoint" />
           </mxGeometry>
         </mxCell>
+        <mxCell id="s1-46" value="201 {iznos, valuta, rok plaćanja}" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="335.0" y="266" as="sourcePoint" />
+            <mxPoint x="125.0" y="266" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s1-47" value="POST /orders/{id}/payment („Plati“)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="125.0" y="311" as="sourcePoint" />
+            <mxPoint x="335.0" y="311" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s1-51" value="[iznos, valuta ili paymentId ne odgovaraju, vozilo već ima aktivnu sesiju, ili je order već EXPIRED / FAILED (kasna uplata)]" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="38.0" y="1633" width="1224.0" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="s1-52" value="Sesija se NE kreira. order → REFUND_REQUIRED, razlog u status_change. Čuvaju se paymentId i GLOBAL_TRANSACTION_ID baš tog plaćanja, da bi se iznos vratio istim načinom plaćanja (refund, strana 2). Vozač vidi „Parking nije aktiviran“." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="185.0" y="1660" width="330" height="66" as="geometry" />
+        </mxCell>
         <mxCell id="s1-45" value="&lt;b&gt;Izvori:&lt;/b&gt; sep-04 §45 (koraci i parametri), §50 tačke 2, 4 i 5; dizajn sep-05 §59 (SEP_dizajn_sistema, strana 3). Razlika od te strane: povratak pregledača sa forme banke nacrtan je odmah posle plaćanja, paralelno sa callback-om (okvir par), a ne posle webhook-a.&lt;br&gt;Pune strelice: sinhroni poziv. Isprekidane: odgovor ili asinhrona poruka (webhook, Kafka, callback). Početni koraci plaćanja (POST /orders, POST /api/v1/payments, redirect na checkout) su detaljno na strani „1. Sekvenca: plaćanje karticom“." style="shape=note;whiteSpace=wrap;html=1;size=10;align=left;spacingLeft=6;fontSize=10;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1978" width="1260" height="66" as="geometry" />
+          <mxGeometry x="40" y="2212" width="1260" height="66" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
