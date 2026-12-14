@@ -14,6 +14,7 @@ import rs.sep.bank.model.BankMerchant;
 import rs.sep.bank.model.BankTransaction;
 import rs.sep.bank.model.PaymentForm;
 import rs.sep.bank.model.enums.PaymentMethod;
+import rs.sep.bank.model.enums.TransactionType;
 import rs.sep.bank.repository.BankMerchantRepository;
 import rs.sep.bank.repository.BankTransactionRepository;
 import rs.sep.bank.repository.PaymentFormRepository;
@@ -101,7 +102,7 @@ public class PaymentFormService {
 
     private PaymentCallbackDTO toStatus(PaymentForm form) {
         Optional<BankTransaction> transaction =
-                bankTransactionRepository.findFirstByPaymentFormOrderByCreatedAtDesc(form);
+                bankTransactionRepository.findFirstByPaymentFormAndTypeOrderByCreatedAtDesc(form, TransactionType.RESERVATION);
 
         String status;
         String globalTransactionId = null;
