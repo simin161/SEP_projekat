@@ -28,10 +28,14 @@
         if (checkout.status !== 'PENDING') {
             if (checkout.status === 'SUCCEEDED') {
                 document.getElementById('message').textContent = 'Payment completed';
-            } else if (checkout.status === 'EXPIRED') {
-                document.getElementById('message').textContent = 'Payment expired';
+                setTimeout(() => {
+                    window.location = checkout.successUrl + '?paymentId=' + paymentId;
+                }, 2000);
             } else {
-                document.getElementById('message').textContent = 'Payment failed';
+                document.getElementById('message').textContent = 'Payment expired';
+                setTimeout(() => {
+                    window.location = checkout.failedUrl + '?paymentId=' + paymentId;
+                }, 2000);
             }
             return;
         }
@@ -41,6 +45,11 @@
             button.textContent = method.name;
             button.onclick = () => payWith(method.code);
             document.getElementById('methods').appendChild(button);
+        }
+
+        if (checkout.lastAttemptStatus === 'PENDING') {
+            document.getElementById('message').textContent = 'Processing payment...';
+            pollTimer = setInterval(checkResult, 2000);
         }
     }
 
@@ -103,6 +112,9 @@
             clearInterval(pollTimer);
             document.getElementById('qr').style.display = 'none';
             document.getElementById('message').textContent = 'Payment expired';
+            setTimeout(() => {
+                window.location = checkout.failedUrl + '?paymentId=' + paymentId;
+            }, 2000);
             return;
         }
 

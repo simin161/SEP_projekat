@@ -11,6 +11,7 @@ public record CheckoutResponseDTO(
         Instant expiresAt,
         List<CheckoutMethodDTO> methods,
         String lastAttemptStatus,
-        String successUrl
+        String successUrl,
+        String failedUrl
 ) {
 }

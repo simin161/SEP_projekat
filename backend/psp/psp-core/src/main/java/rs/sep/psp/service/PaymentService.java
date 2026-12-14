@@ -109,7 +109,8 @@ public class PaymentService {
                 payment.getExpiresAt(),
                 methods,
                 lastAttemptStatus,
-                payment.getMerchant().getSuccessUrl()
+                payment.getMerchant().getSuccessUrl(),
+                payment.getMerchant().getFailedUrl()
         ));
     }
 
