@@ -13,4 +13,11 @@ public interface BankClient {
      * Nepoznata forma = HttpClientErrorException.NotFound.
      */
     BankPaymentResult status(String merchantId, long stan, Instant pspTimestamp);
+
+    /**
+     * Refundacija: banka vraca rezervisan novac kupcu. Placanje se trazi istim kljucem kao status.
+     * Idempotentno: ponovljen poziv vraca istu refundaciju. 404 = nepoznato placanje,
+     * 409 = placanje nije naplaceno (HttpClientErrorException.NotFound / Conflict).
+     */
+    BankRefundResult refund(String merchantId, long stan, Instant pspTimestamp);
 }
