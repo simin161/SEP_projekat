@@ -13,6 +13,7 @@ import rs.sep.parking.common.components.HmacSigner;
 import rs.sep.parking.config.PspClientProperties;
 import rs.sep.parking.dto.psp.CreatePaymentRequest;
 import rs.sep.parking.dto.psp.CreatePaymentResponse;
+import rs.sep.parking.dto.psp.PaymentStatusResponse;
 import rs.sep.parking.dto.psp.RefundRequest;
 import rs.sep.parking.dto.psp.RefundResponse;
 import rs.sep.parking.exceptions.PspRefundRejectedException;
@@ -20,6 +21,7 @@ import rs.sep.parking.exceptions.PspUnavailableException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -197,5 +199,51 @@ class HttpPspClientTest {
 
         assertThatThrownBy(() -> client.refund(new RefundRequest("p-1", "o-1")))
                 .isInstanceOf(PspUnavailableException.class);
+    }
+
+    // --- payment status ---
+
+    private static final String STATUS_URL = "http://psp.test/api/v1/payments?merchantOrderId=o-1";
+
+    @Test
+    void findPaymentSendsSignedGetAndParsesResponse() {
+        psp.expect(requestTo(STATUS_URL))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header("X-Merchant-Id", "parking-test"))
+                .andExpect(header("X-Timestamp", "1795548600"))
+                .andExpect(request -> {
+                    // The query is part of the signature, so nobody can ask about another order with it.
+                    String expected = signer.sign("test-secret", "GET", "/api/v1/payments?merchantOrderId=o-1",
+                            1795548600L, request.getHeaders().getFirst("X-Nonce"), new byte[0]);
+                    assertThat(request.getHeaders().getFirst("X-Signature")).isEqualTo(expected);
+                })
+                .andRespond(withStatus(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body("""
+                        {"paymentId":"p-1","merchantOrderId":"o-1","status":"SUCCEEDED","amount":"100.00",
+                         "currency":"RSD","globalTransactionId":"GTX-1","expiresAt":"2026-11-24T19:45:00Z"}"""));
+
+        assertThat(client.findPayment("o-1")).contains(new PaymentStatusResponse("p-1", "o-1", "SUCCEEDED",
+                new BigDecimal("100.00"), "RSD", "GTX-1", Instant.parse("2026-11-24T19:45:00Z")));
+        psp.verify();
+    }
+
+    @Test
+    void paymentUnknownToPspIsEmpty() {
+        psp.expect(requestTo(STATUS_URL)).andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        assertThat(client.findPayment("o-1")).isEmpty();
+    }
+
+    @Test
+    void findPaymentWithPspErrorIsUnavailable() {
+        psp.expect(requestTo(STATUS_URL)).andRespond(withServerError());
+
+        assertThatThrownBy(() -> client.findPayment("o-1")).isInstanceOf(PspUnavailableException.class);
+    }
+
+    @Test
+    void findPaymentWithPspDownIsUnavailable() {
+        psp.expect(requestTo(STATUS_URL)).andRespond(withException(new IOException("Connection refused")));
+
+        assertThatThrownBy(() -> client.findPayment("o-1")).isInstanceOf(PspUnavailableException.class);
     }
 }

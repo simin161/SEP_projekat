@@ -23,6 +23,12 @@ public class MerchantSignature {
     }
 
     public boolean isValid(String secret, String path, String timestamp, String nonce, String signature, String body) {
+        return isValid(secret, "POST", path, timestamp, nonce, signature, body);
+    }
+
+    /** @param path path with the query string, if there is one: an unsigned query could be changed on the way */
+    public boolean isValid(String secret, String method, String path, String timestamp, String nonce,
+                           String signature, String body) {
         if (secret == null || timestamp == null || nonce == null || nonce.isBlank() || signature == null) {
             return false;
         }
@@ -38,16 +44,20 @@ public class MerchantSignature {
             return false;
         }
 
-        String expected = sign(secret, path, timestamp, nonce, body);
+        String expected = sign(secret, method, path, timestamp, nonce, body);
         return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
                 signature.getBytes(StandardCharsets.UTF_8));
     }
 
     public String sign(String secret, String path, String timestamp, String nonce, String body) {
+        return sign(secret, "POST", path, timestamp, nonce, body);
+    }
+
+    private String sign(String secret, String method, String path, String timestamp, String nonce, String body) {
         try {
             String bodyHash = HexFormat.of().formatHex(
                     MessageDigest.getInstance("SHA-256").digest(body.getBytes(StandardCharsets.UTF_8)));
-            String canonical = "POST\n" + path + "\n" + timestamp + "\n" + nonce + "\n" + bodyHash;
+            String canonical = method + "\n" + path + "\n" + timestamp + "\n" + nonce + "\n" + bodyHash;
 
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));

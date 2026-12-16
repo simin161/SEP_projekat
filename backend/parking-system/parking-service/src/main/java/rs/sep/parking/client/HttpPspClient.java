@@ -3,23 +3,28 @@ package rs.sep.parking.client;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.util.UriComponentsBuilder;
 import rs.sep.parking.common.components.HmacSigner;
 import rs.sep.parking.config.PspClientProperties;
 import rs.sep.parking.dto.psp.CreatePaymentRequest;
 import rs.sep.parking.dto.psp.CreatePaymentResponse;
+import rs.sep.parking.dto.psp.PaymentStatusResponse;
 import rs.sep.parking.dto.psp.RefundRequest;
 import rs.sep.parking.dto.psp.RefundResponse;
 import rs.sep.parking.exceptions.PspRefundRejectedException;
 import rs.sep.parking.exceptions.PspUnavailableException;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.net.URI;
 import java.time.Clock;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Signed HTTP call to {@code POST /api/v1/payments}. A PSP that is down, slow or failing (5xx) becomes
+ * Signed HTTP calls to the PSP. A PSP that is down, slow or failing (5xx) becomes
  * {@link PspUnavailableException}; a 4xx means our request or configuration is wrong and surfaces as an error.
  */
 @Component
@@ -67,6 +72,37 @@ public class HttpPspClient implements PspClient {
                         throw new PspUnavailableException("PSP answered " + res.getStatusCode().value());
                     })
                     .body(CreatePaymentResponse.class);
+        } catch (ResourceAccessException e) {
+            throw new PspUnavailableException("PSP is not reachable", e);
+        }
+    }
+
+    @Override
+    public Optional<PaymentStatusResponse> findPayment(String merchantOrderId) {
+        // The query is signed together with the path, so the request cannot be changed to ask about another order.
+        String target = UriComponentsBuilder.fromPath(PAYMENTS_PATH)
+                .queryParam("merchantOrderId", "{merchantOrderId}")
+                .encode()
+                .buildAndExpand(merchantOrderId)
+                .toUriString();
+        long timestamp = clock.instant().getEpochSecond();
+        String nonce = UUID.randomUUID().toString();
+        String signature = signer.sign(properties.apiSecret(), "GET", target, timestamp, nonce, new byte[0]);
+
+        try {
+            return Optional.ofNullable(pspRestClient.get()
+                    .uri(URI.create(properties.baseUrl() + target))
+                    .header("X-Merchant-Id", properties.merchantId())
+                    .header("X-Timestamp", Long.toString(timestamp))
+                    .header("X-Nonce", nonce)
+                    .header("X-Signature", signature)
+                    .retrieve()
+                    .onStatus(HttpStatusCode::is5xxServerError, (req, res) -> {
+                        throw new PspUnavailableException("PSP answered " + res.getStatusCode().value());
+                    })
+                    .body(PaymentStatusResponse.class));
+        } catch (HttpClientErrorException.NotFound e) {
+            return Optional.empty();
         } catch (ResourceAccessException e) {
             throw new PspUnavailableException("PSP is not reachable", e);
         }

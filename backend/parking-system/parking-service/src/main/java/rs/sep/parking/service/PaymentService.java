@@ -47,6 +47,11 @@ public class PaymentService {
                 throw new DuplicateFoundException(NOT_PENDING);
             }
             if (!found.getExpiresAt().isAfter(clock.instant())) {
+                if (found.getPspPaymentId() != null) {
+                    // A payment was started, so the driver may have paid. Only the PSP knows how it ended:
+                    // the webhook or ReconciliationJob closes the order.
+                    throw new DuplicateFoundException(WINDOW_ELAPSED);
+                }
                 // Returned rather than thrown, so the transaction commits the EXPIRED status.
                 statusHistoryService.recordPaymentStatusChange(StatusEntityType.ORDER, found.getId(),
                         found.getStatus(), OrderStatus.EXPIRED, StatusReasons.PAYMENT_WINDOW_ELAPSED);

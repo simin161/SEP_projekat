@@ -82,6 +82,9 @@ public class ParkingOrder extends BaseEntity {
     /** Kad RefundJob sme ponovo da pokusa; null = odmah. */
     private Instant refundNextAttemptAt;
 
+    /** When ReconciliationJob may ask the PSP about this order again; null = right away. */
+    private Instant pspNextCheckAt;
+
     @Column(nullable = false)
     private Instant expiresAt;
 

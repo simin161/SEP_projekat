@@ -40,6 +40,26 @@ public interface ParkingOrderRepository extends JpaRepository<ParkingOrder, UUID
     Optional<ParkingOrder> findLockedByMerchantOrderId(String merchantOrderId);
 
     /**
+     * ReconciliationJob: orders still waiting for the payment result, made before {@code createdBefore} and due
+     * for a check. SKIP LOCKED: two instances of the service do not take the same rows.
+     */
+    @Query(value = """
+            SELECT id FROM parking_order
+            WHERE status = 'PENDING_PAYMENT'
+              AND created_at <= :createdBefore
+              AND (psp_next_check_at IS NULL OR psp_next_check_at <= :now)
+            ORDER BY created_at
+            LIMIT :limit
+            FOR UPDATE SKIP LOCKED
+            """, nativeQuery = true)
+    List<UUID> lockDuePspChecks(@Param("createdBefore") Instant createdBefore, @Param("now") Instant now,
+                                @Param("limit") int limit);
+
+    @Modifying
+    @Query("update ParkingOrder o set o.pspNextCheckAt = :nextCheckAt where o.id in :ids")
+    int postponePspChecks(@Param("ids") Collection<UUID> ids, @Param("nextCheckAt") Instant nextCheckAt);
+
+    /**
      * RefundJob: porudzbine koje cekaju povracaj i kojima je doslo vreme za (novi) pokusaj. SKIP LOCKED:
      * dve instance servisa ne uzimaju iste redove.
      */

@@ -11,6 +11,7 @@ import rs.sep.psp.dto.request.PluginAttemptRequestDTO;
 import rs.sep.psp.dto.response.CheckoutMethodDTO;
 import rs.sep.psp.dto.response.CheckoutResponseDTO;
 import rs.sep.psp.dto.response.CreatePaymentResponseDTO;
+import rs.sep.psp.dto.response.PaymentStatusResponseDTO;
 import rs.sep.psp.dto.response.PluginAttemptResponseDTO;
 import rs.sep.psp.model.Merchant;
 import rs.sep.psp.model.MerchantMethod;
@@ -81,6 +82,19 @@ public class PaymentService {
                 .build();
 
         return toResponse(paymentRepository.save(payment));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<PaymentStatusResponseDTO> findStatus(Merchant merchant, String merchantOrderId) {
+        return paymentRepository.findByMerchantAndMerchantOrderId(merchant, merchantOrderId)
+                .map(payment -> new PaymentStatusResponseDTO(
+                        payment.getId().toString(),
+                        payment.getMerchantOrderId(),
+                        payment.getStatus().name(),
+                        payment.getAmount().toPlainString(),
+                        payment.getCurrency(),
+                        payment.getGlobalTransactionId(),
+                        payment.getExpiresAt()));
     }
 
     @Transactional(readOnly = true)

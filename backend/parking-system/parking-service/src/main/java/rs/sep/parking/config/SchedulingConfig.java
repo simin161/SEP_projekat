@@ -5,7 +5,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Ukljucuje @Scheduled poslove (RefundJob). Iskljucuje se sa sep.scheduling.enabled=false,
+ * Ukljucuje @Scheduled poslove (RefundJob, ReconciliationJob). Iskljucuje se sa sep.scheduling.enabled=false,
  * npr. u testovima koji ne treba da pokrecu pozadinske poslove.
  */
 @Configuration(proxyBeanMethods = false)

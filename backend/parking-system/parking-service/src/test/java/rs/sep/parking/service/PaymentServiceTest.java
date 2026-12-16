@@ -150,6 +150,20 @@ class PaymentServiceTest {
     }
 
     @Test
+    void orderWithStartedPaymentIsLeftForThePspToDecideAfterTheWindow() {
+        // The driver may have paid while the webhook got lost; EXPIRED would hide the order from ReconciliationJob.
+        ParkingOrder order = givenOrder(OrderStatus.PENDING_PAYMENT, new BigDecimal("100.00"));
+        order.setPspPaymentId("p-1");
+
+        assertThatThrownBy(() -> serviceAt(EXPIRES_AT).start(ANA, ORDER_ID))
+                .isInstanceOf(DuplicateFoundException.class)
+                .hasMessage("Payment window for this order has expired.");
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
+        verifyNoInteractions(pspClient, statusHistoryService);
+    }
+
+    @Test
     void orderAtItsExpiryMomentIsExpired() {
         ParkingOrder order = givenOrder(OrderStatus.PENDING_PAYMENT, new BigDecimal("100.00"));
 
