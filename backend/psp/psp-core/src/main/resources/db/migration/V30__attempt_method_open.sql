@@ -1,0 +1,1 @@
+ALTER TABLE payment_attempt DROP CONSTRAINT payment_attempt_method_check;

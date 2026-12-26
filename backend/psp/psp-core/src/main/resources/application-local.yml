@@ -13,6 +13,8 @@ server:
     enabled: false
 
 sep:
+  local:
+    crypto-xpub: ${CRYPTO_MERCHANT_XPUB:}
   plugins:
     card-qr:
       api-secret: dev-psp-plugin-secret-change-me

@@ -1,7 +1,7 @@
 package rs.sep.psp.config;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -18,7 +18,6 @@ import rs.sep.psp.util.EncryptionService;
 @Slf4j
 @Component
 @Profile("local")
-@RequiredArgsConstructor
 public class LocalMerchantSeeder implements CommandLineRunner {
 
     // Isti ID i kljuc kao u parking-service/application-local.yml
@@ -31,14 +30,29 @@ public class LocalMerchantSeeder implements CommandLineRunner {
     private final MerchantMethodRepository merchantMethodRepository;
     private final PaymentMethodRepository paymentMethodRepository;
     private final EncryptionService encryptionService;
+    private final String cryptoXpub;
+
+    public LocalMerchantSeeder(MerchantRepository merchantRepository,
+                               MerchantMethodRepository merchantMethodRepository,
+                               PaymentMethodRepository paymentMethodRepository,
+                               EncryptionService encryptionService,
+                               @Value("${sep.local.crypto-xpub:}") String cryptoXpub) {
+        this.merchantRepository = merchantRepository;
+        this.merchantMethodRepository = merchantMethodRepository;
+        this.paymentMethodRepository = paymentMethodRepository;
+        this.encryptionService = encryptionService;
+        this.cryptoXpub = cryptoXpub;
+    }
 
     @Override
     @Transactional
     public void run(String... args) {
-        if (merchantRepository.findByMerchantId(MERCHANT_ID).isPresent()) {
-            return;
-        }
+        Merchant merchant = merchantRepository.findByMerchantId(MERCHANT_ID)
+                .orElseGet(this::createMerchant);
+        activateCrypto(merchant);
+    }
 
+    private Merchant createMerchant() {
         Merchant merchant = merchantRepository.save(Merchant.builder()
                 .merchantId(MERCHANT_ID)
                 .name("Parking servis DOO")
@@ -49,20 +63,36 @@ public class LocalMerchantSeeder implements CommandLineRunner {
                 .errorUrl("http://localhost:5173/payment/error")
                 .build());
 
-        activate(merchant, "IPS_QR");
-        activate(merchant, "CARD");
+        activate(merchant, method("IPS_QR"), BANK_MERCHANT_ID);
+        activate(merchant, method("CARD"), BANK_MERCHANT_ID);
 
         log.info("Local merchant {} created", MERCHANT_ID);
+        return merchant;
     }
 
-    private void activate(Merchant merchant, String methodCode) {
-        PaymentMethod method = paymentMethodRepository.findByCode(methodCode).orElseThrow();
+    private void activateCrypto(Merchant merchant) {
+        if (cryptoXpub.isBlank()) {
+            return;
+        }
+        PaymentMethod crypto = method("CRYPTO");
+        if (merchantMethodRepository.existsById(new MerchantMethodId(merchant.getId(), crypto.getId()))) {
+            return;
+        }
+        activate(merchant, crypto, cryptoXpub);
+        log.info("CRYPTO enabled for local merchant {}", MERCHANT_ID);
+    }
+
+    private PaymentMethod method(String code) {
+        return paymentMethodRepository.findByCode(code).orElseThrow();
+    }
+
+    private void activate(Merchant merchant, PaymentMethod method, String providerMerchantId) {
         merchantMethodRepository.save(MerchantMethod.builder()
                 .id(new MerchantMethodId(merchant.getId(), method.getId()))
                 .merchant(merchant)
                 .method(method)
                 .active(true)
-                .providerMerchantId(BANK_MERCHANT_ID)
+                .providerMerchantId(providerMerchantId)
                 .build());
     }
 }
