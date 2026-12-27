@@ -190,11 +190,29 @@ public class PaymentService {
         }
 
         Payment payment = paymentAttemptRepository.findById(attemptId).orElseThrow().getPayment();
+        if (!sameAmount(payment, result)) {
+            log.error("Amount mismatch for attempt {}: expected {} {}, got {} {}, refund needed", attemptId,
+                    payment.getAmount(), payment.getCurrency(), result.amount(), result.currency());
+            return Optional.empty();
+        }
         if (paymentRepository.markSucceeded(payment.getId(), result.globalTransactionId()) == 0) {
             log.warn("Second successful attempt {} for payment {}, refund needed", attemptId, payment.getId());
             return Optional.empty();
         }
         return paymentRepository.findWithMerchant(payment.getId());
+    }
+
+    private boolean sameAmount(Payment payment, AttemptResultDTO result) {
+        if (result.amount() == null) {
+            return false;
+        }
+        if (payment.getAmount().compareTo(result.amount()) != 0) {
+            return false;
+        }
+        if (!payment.getCurrency().equals(result.currency())) {
+            return false;
+        }
+        return true;
     }
 
     @Transactional
