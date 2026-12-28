@@ -7,7 +7,7 @@ The PSP is one of the two main systems of the SEP 2026/27 project (see `SEP - Sp
 | `psp-core` | Merchant API, checkout, payment state machine, plug-in registry, webhooks | 8082 | `psp_db` | Java |
 | `card-qr-plugin` | Plug-in for card and IPS QR payments (talks to the bank) | 8083 | `card_db` | Java |
 | `paypal-plugin` | Plug-in for PayPal | 8084 | `paypal_db` | Java |
-| `crypto-plugin` | Plug-in for cryptocurrency | 8085 | `crypto_db` | Kotlin |
+| `crypto-plugin` | Plug-in for cryptocurrency | 8085 | `crypto_db` | Java |
 
 The three plug-ins live together in `plugins/`. That folder has its own `pom.xml` for the dependencies all plug-ins share (Kafka and the REST client). Each plug-in is still its own service. The team design (`SEP_dizajn_sistema.drawio`, page 1) shows the plug-ins as part of the PSP. The dashboards (client and admin portal) are not part of this project.
 

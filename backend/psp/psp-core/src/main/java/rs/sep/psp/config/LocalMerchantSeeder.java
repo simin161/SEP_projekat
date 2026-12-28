@@ -1,6 +1,5 @@
 package rs.sep.psp.config;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
@@ -16,12 +15,10 @@ import rs.sep.psp.repository.MerchantRepository;
 import rs.sep.psp.repository.PaymentMethodRepository;
 import rs.sep.psp.util.EncryptionService;
 
-import java.util.Optional;
 
 @Slf4j
 @Component
 @Profile("local")
-@RequiredArgsConstructor
 public class LocalMerchantSeeder implements CommandLineRunner {
 
     // Isti ID i kljuc kao u parking-service/application-local.yml
@@ -39,20 +36,37 @@ public class LocalMerchantSeeder implements CommandLineRunner {
 
     @Value("${sep.parking-web-url}")
     private String parkingWebUrl;
+    private final String cryptoXpub;
+
+    public LocalMerchantSeeder(MerchantRepository merchantRepository,
+                               MerchantMethodRepository merchantMethodRepository,
+                               PaymentMethodRepository paymentMethodRepository,
+                               EncryptionService encryptionService,
+                               @Value("${sep.local.crypto-xpub:}") String cryptoXpub) {
+        this.merchantRepository = merchantRepository;
+        this.merchantMethodRepository = merchantMethodRepository;
+        this.paymentMethodRepository = paymentMethodRepository;
+        this.encryptionService = encryptionService;
+        this.cryptoXpub = cryptoXpub;
+    }
 
     @Override
     @Transactional
     public void run(String... args) {
-        Optional<Merchant> existing = merchantRepository.findByMerchantId(MERCHANT_ID);
-        if (existing.isPresent()) {
-            Merchant parking = existing.get();
-            parking.setWebhookUrl(parkingApiUrl + "/api/psp/webhooks");
-            parking.setSuccessUrl(parkingWebUrl + "/payment/success");
-            parking.setFailedUrl(parkingWebUrl + "/payment/failed");
-            parking.setErrorUrl(parkingWebUrl + "/payment/error");
-            return;
-        }
+        Merchant merchant = merchantRepository.findByMerchantId(MERCHANT_ID)
+                .orElseGet(this::createMerchant);
+        updateAddresses(merchant);
+        activateCrypto(merchant);
+    }
 
+    private void updateAddresses(Merchant merchant) {
+        merchant.setWebhookUrl(parkingApiUrl + "/api/psp/webhooks");
+        merchant.setSuccessUrl(parkingWebUrl + "/payment/success");
+        merchant.setFailedUrl(parkingWebUrl + "/payment/failed");
+        merchant.setErrorUrl(parkingWebUrl + "/payment/error");
+    }
+
+    private Merchant createMerchant() {
         Merchant merchant = merchantRepository.save(Merchant.builder()
                 .merchantId(MERCHANT_ID)
                 .name("Parking servis DOO")
@@ -63,20 +77,36 @@ public class LocalMerchantSeeder implements CommandLineRunner {
                 .errorUrl(parkingWebUrl + "/payment/error")
                 .build());
 
-        activate(merchant, "IPS_QR");
-        activate(merchant, "CARD");
+        activate(merchant, method("IPS_QR"), BANK_MERCHANT_ID);
+        activate(merchant, method("CARD"), BANK_MERCHANT_ID);
 
         log.info("Local merchant {} created", MERCHANT_ID);
+        return merchant;
     }
 
-    private void activate(Merchant merchant, String methodCode) {
-        PaymentMethod method = paymentMethodRepository.findByCode(methodCode).orElseThrow();
+    private void activateCrypto(Merchant merchant) {
+        if (cryptoXpub.isBlank()) {
+            return;
+        }
+        PaymentMethod crypto = method("CRYPTO");
+        if (merchantMethodRepository.existsById(new MerchantMethodId(merchant.getId(), crypto.getId()))) {
+            return;
+        }
+        activate(merchant, crypto, cryptoXpub);
+        log.info("CRYPTO enabled for local merchant {}", MERCHANT_ID);
+    }
+
+    private PaymentMethod method(String code) {
+        return paymentMethodRepository.findByCode(code).orElseThrow();
+    }
+
+    private void activate(Merchant merchant, PaymentMethod method, String providerMerchantId) {
         merchantMethodRepository.save(MerchantMethod.builder()
                 .id(new MerchantMethodId(merchant.getId(), method.getId()))
                 .merchant(merchant)
                 .method(method)
                 .active(true)
-                .providerMerchantId(BANK_MERCHANT_ID)
+                .providerMerchantId(providerMerchantId)
                 .build());
     }
 }

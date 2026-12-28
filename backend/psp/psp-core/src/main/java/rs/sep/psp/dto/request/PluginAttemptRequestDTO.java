@@ -1,6 +1,7 @@
 package rs.sep.psp.dto.request;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 public record PluginAttemptRequestDTO(
         String attemptId,
@@ -8,6 +9,7 @@ public record PluginAttemptRequestDTO(
         BigDecimal amount,
         String currency,
         String bankMerchantId,
-        String returnUrl
+        String returnUrl,
+        Instant expiresAt
 ) {
 }

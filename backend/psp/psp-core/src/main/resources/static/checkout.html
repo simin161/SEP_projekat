@@ -10,10 +10,37 @@
 <div id="methods"></div>
 <p id="message"></p>
 <img id="qr" style="display:none" width="300" height="300" alt="QR code">
+<div id="crypto" style="display:none">
+    <p>Address: <code id="payTo"></code> <button id="copyAddress">Copy</button></p>
+    <p>Amount: <code id="payAmount"></code> <span id="payAsset"></span> <button id="copyAmount">Copy</button></p>
+    <button id="metamask" style="display:none">Pay with MetaMask</button>
+</div>
+<p id="walletMessage"></p>
 
 <script>
     const paymentId = new URLSearchParams(window.location.search).get('paymentId');
     let pollTimer = null;
+    let countdownTimer = null;
+    let currentAttemptId = null;
+
+    function startPolling() {
+        clearInterval(pollTimer);
+        pollTimer = setInterval(checkResult, 2000);
+    }
+
+    function hideInstructions() {
+        document.getElementById('qr').style.display = 'none';
+        document.getElementById('crypto').style.display = 'none';
+    }
+
+    function finishAttempt(message) {
+        clearInterval(pollTimer);
+        clearInterval(countdownTimer);
+        currentAttemptId = null;
+        hideInstructions();
+        document.getElementById('walletMessage').textContent = '';
+        document.getElementById('message').textContent = message;
+    }
 
     async function load() {
         const response = await fetch('/api/checkout/' + paymentId);
@@ -49,7 +76,7 @@
 
         if (checkout.lastAttemptStatus === 'PENDING') {
             document.getElementById('message').textContent = 'Processing payment...';
-            pollTimer = setInterval(checkResult, 2000);
+            startPolling();
         }
     }
 
@@ -66,8 +93,15 @@
             const qr = document.getElementById('qr');
             qr.src = 'data:image/png;base64,' + result.qrImage;
             qr.style.display = 'block';
-            countdown(result.expiresAt);
-            pollTimer = setInterval(checkResult, 2000);
+            countdown(result);
+            startPolling();
+        }
+
+        if (result.action === 'SHOW_ADDRESS') {
+            document.getElementById('methods').style.display = 'none';
+            showCrypto(result);
+            countdown(result);
+            startPolling();
         }
 
         if (result.action === 'REDIRECT') {
@@ -75,20 +109,101 @@
         }
     }
 
-    function countdown(expiresAt) {
-        const end = new Date(expiresAt).getTime();
-        const timer = setInterval(() => {
+    function showCrypto(result) {
+        document.getElementById('payTo').textContent = result.payTo;
+        document.getElementById('payAmount').textContent = result.payAmount;
+        document.getElementById('payAsset').textContent = result.payAsset;
+        document.getElementById('copyAddress').onclick = event => copy(result.payTo, event.target);
+        document.getElementById('copyAmount').onclick = event => copy(result.payAmount, event.target);
+        document.getElementById('walletMessage').textContent = '';
+        showMetaMask(result);
+        document.getElementById('crypto').style.display = 'block';
+    }
+
+    function showMetaMask(result) {
+        currentAttemptId = result.attemptId;
+        const button = document.getElementById('metamask');
+        const transfer = parsePaymentUri(result.qrText);
+        button.disabled = false;
+        button.style.display = window.ethereum && transfer ? 'inline-block' : 'none';
+        button.onclick = () => payWithMetaMask(result, transfer);
+    }
+
+    function parsePaymentUri(uri) {
+        const match = /^ethereum:(0x[0-9a-fA-F]{40})@(\d+)\?value=(\d+)$/.exec(uri);
+        return match && { to: match[1], chainId: toHex(match[2]), value: toHex(match[3]) };
+    }
+
+    function toHex(decimal) {
+        return '0x' + BigInt(decimal).toString(16);
+    }
+
+    async function payWithMetaMask(result, transfer) {
+        const button = document.getElementById('metamask');
+        const walletMessage = document.getElementById('walletMessage');
+        button.disabled = true;
+        walletMessage.textContent = 'Continue in MetaMask';
+        try {
+            const [from] = await window.ethereum.request({ method: 'eth_requestAccounts' });
+            await window.ethereum.request({
+                method: 'wallet_switchEthereumChain',
+                params: [{ chainId: transfer.chainId }]
+            });
+            if (currentAttemptId !== result.attemptId || Date.now() >= new Date(result.expiresAt).getTime()) {
+                throw new Error('Payment is no longer active');
+            }
+            await window.ethereum.request({
+                method: 'eth_sendTransaction',
+                params: [{ from: from, to: transfer.to, value: transfer.value, chainId: transfer.chainId }]
+            });
+            if (currentAttemptId === result.attemptId) {
+                walletMessage.textContent = 'Payment sent. Waiting for confirmation…';
+            }
+        } catch (error) {
+            if (currentAttemptId === result.attemptId) {
+                walletMessage.textContent = 'Payment was not sent. Try again.';
+                button.disabled = false;
+            }
+        }
+    }
+
+    async function copy(text, button) {
+        try {
+            await navigator.clipboard.writeText(text);
+            button.textContent = 'Copied';
+        } catch (error) {
+            button.textContent = 'Copy failed';
+        }
+        setTimeout(() => {
+            button.textContent = 'Copy';
+        }, 2000);
+    }
+
+    function countdown(result) {
+        const end = new Date(result.expiresAt).getTime();
+        const instruction = result.payTo
+            ? 'Send exactly ' + result.payAmount + ' ' + result.payAsset + ' (test network) to this address. Confirmation takes about a minute.'
+            : 'Scan with your mobile bank.';
+        const expired = result.payTo
+            ? 'Time to pay is over. If you have already sent the payment, keep this page open.'
+            : 'QR code expired';
+
+        function tick() {
             const left = Math.floor((end - Date.now()) / 1000);
             if (left <= 0) {
-                clearInterval(timer);
-                document.getElementById('qr').style.display = 'none';
-                document.getElementById('message').textContent = 'QR code expired';
+                clearInterval(countdownTimer);
+                hideInstructions();
+                document.getElementById('message').textContent = expired;
                 return;
             }
             const min = Math.floor(left / 60);
             const sec = String(left % 60).padStart(2, '0');
-            document.getElementById('message').textContent = 'Scan with your mobile bank. Valid for ' + min + ':' + sec;
-        }, 1000);
+            document.getElementById('message').textContent = instruction + ' Valid for ' + min + ':' + sec;
+        }
+
+        clearInterval(countdownTimer);
+        countdownTimer = setInterval(tick, 1000);
+        tick();
     }
 
     async function checkResult() {
@@ -99,9 +214,7 @@
         const checkout = await response.json();
 
         if (checkout.status === 'SUCCEEDED') {
-            clearInterval(pollTimer);
-            document.getElementById('qr').style.display = 'none';
-            document.getElementById('message').textContent = 'Payment completed';
+            finishAttempt('Payment completed');
             setTimeout(() => {
                 window.location = checkout.successUrl + '?paymentId=' + paymentId;
             }, 2000);
@@ -109,9 +222,7 @@
         }
 
         if (checkout.status === 'EXPIRED') {
-            clearInterval(pollTimer);
-            document.getElementById('qr').style.display = 'none';
-            document.getElementById('message').textContent = 'Payment expired';
+            finishAttempt('Payment expired');
             setTimeout(() => {
                 window.location = checkout.failedUrl + '?paymentId=' + paymentId;
             }, 2000);
@@ -119,9 +230,7 @@
         }
 
         if (checkout.lastAttemptStatus !== null && checkout.lastAttemptStatus !== 'PENDING') {
-            clearInterval(pollTimer);
-            document.getElementById('qr').style.display = 'none';
-            document.getElementById('message').textContent = 'Payment failed, try again';
+            finishAttempt('Payment failed, try again');
             document.getElementById('methods').style.display = 'block';
         }
     }

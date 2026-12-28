@@ -173,7 +173,8 @@ public class PaymentService {
                 payment.getAmount(),
                 payment.getCurrency(),
                 mm.getProviderMerchantId(),
-                returnUrl
+                returnUrl,
+                payment.getExpiresAt()
         );
 
         return Optional.of(pluginClient.sendAttempt(mm.getMethod().getPlugin().getBaseUrl(), request));

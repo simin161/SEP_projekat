@@ -8,6 +8,9 @@ public record PluginAttemptResponseDTO(
         String redirectUrl,
         String qrText,
         String qrImage,
-        Instant expiresAt
+        Instant expiresAt,
+        String payTo,
+        String payAmount,
+        String payAsset
 ) {
 }
