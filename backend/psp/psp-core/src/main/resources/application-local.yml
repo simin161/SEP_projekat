@@ -13,6 +13,7 @@ server:
     enabled: false
 
 sep:
+  public-url: ${PSP_PUBLIC_URL:http://localhost:8082}
   plugins:
     card-qr:
       api-secret: dev-psp-plugin-secret-change-me

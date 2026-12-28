@@ -2,6 +2,7 @@ package rs.sep.psp.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.sep.psp.client.PluginClient;
@@ -40,7 +41,6 @@ import java.util.UUID;
 public class PaymentService {
 
     private static final Duration PAYMENT_TTL = Duration.ofMinutes(15);
-    private static final String CHECKOUT_URL = "http://localhost:8082/checkout.html?paymentId=";
 
     private final MerchantRepository merchantRepository;
     private final PaymentRepository paymentRepository;
@@ -49,6 +49,8 @@ public class PaymentService {
     private final PaymentAttemptRepository paymentAttemptRepository;
     private final PluginClient pluginClient;
     private final Clock clock;
+    @Value("${sep.public-url}")
+    private String publicUrl;
 
     @Transactional(readOnly = true)
     public Optional<Merchant> findActiveMerchant(String merchantId) {
@@ -161,7 +163,7 @@ public class PaymentService {
 
         String returnUrl = null;
         if (method.equals("CARD")) {
-            returnUrl = CHECKOUT_URL + payment.getId();
+            returnUrl = checkoutUrl(payment);
         }
 
         //ako je qr metoda, ne treba return url
@@ -223,8 +225,12 @@ public class PaymentService {
     private CreatePaymentResponseDTO toResponse(Payment payment) {
         return new CreatePaymentResponseDTO(
                 payment.getId().toString(),
-                CHECKOUT_URL + payment.getId(),
+                checkoutUrl(payment),
                 payment.getExpiresAt()
         );
+    }
+
+    private String checkoutUrl(Payment payment) {
+        return publicUrl + "/checkout.html?paymentId=" + payment.getId();
     }
 }

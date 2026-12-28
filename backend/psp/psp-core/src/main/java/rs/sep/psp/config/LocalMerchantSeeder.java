@@ -2,6 +2,7 @@ package rs.sep.psp.config;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -14,6 +15,8 @@ import rs.sep.psp.repository.MerchantMethodRepository;
 import rs.sep.psp.repository.MerchantRepository;
 import rs.sep.psp.repository.PaymentMethodRepository;
 import rs.sep.psp.util.EncryptionService;
+
+import java.util.Optional;
 
 @Slf4j
 @Component
@@ -31,11 +34,22 @@ public class LocalMerchantSeeder implements CommandLineRunner {
     private final MerchantMethodRepository merchantMethodRepository;
     private final PaymentMethodRepository paymentMethodRepository;
     private final EncryptionService encryptionService;
+    @Value("${sep.parking-api-url}")
+    private String parkingApiUrl;
+
+    @Value("${sep.parking-web-url}")
+    private String parkingWebUrl;
 
     @Override
     @Transactional
     public void run(String... args) {
-        if (merchantRepository.findByMerchantId(MERCHANT_ID).isPresent()) {
+        Optional<Merchant> existing = merchantRepository.findByMerchantId(MERCHANT_ID);
+        if (existing.isPresent()) {
+            Merchant parking = existing.get();
+            parking.setWebhookUrl(parkingApiUrl + "/api/psp/webhooks");
+            parking.setSuccessUrl(parkingWebUrl + "/payment/success");
+            parking.setFailedUrl(parkingWebUrl + "/payment/failed");
+            parking.setErrorUrl(parkingWebUrl + "/payment/error");
             return;
         }
 
@@ -43,10 +57,10 @@ public class LocalMerchantSeeder implements CommandLineRunner {
                 .merchantId(MERCHANT_ID)
                 .name("Parking servis DOO")
                 .apiSecretEnc(encryptionService.encrypt(API_SECRET))
-                .webhookUrl("http://localhost:8081/api/psp/webhooks")
-                .successUrl("http://localhost:5173/payment/success")
-                .failedUrl("http://localhost:5173/payment/failed")
-                .errorUrl("http://localhost:5173/payment/error")
+                .webhookUrl(parkingApiUrl + "/api/psp/webhooks")
+                .successUrl(parkingWebUrl + "/payment/success")
+                .failedUrl(parkingWebUrl + "/payment/failed")
+                .errorUrl(parkingWebUrl + "/payment/error")
                 .build());
 
         activate(merchant, "IPS_QR");
