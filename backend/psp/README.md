@@ -98,6 +98,10 @@ Settings that differ per environment are read from environment variables:
 | `KAFKA_BOOTSTRAP_SERVERS` | Kafka address. |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | Redis (only `psp-core`). |
 | `BANK_BASE_URL`, `BANK_API_SECRET` | How `card-qr-plugin` reaches the bank. The bank MERCHANT_ID comes from psp-core with each attempt. |
+| `PSP_API_SECRET` | HMAC key that `psp-core` signs its plug-in calls with. `card-qr-plugin` and `crypto-plugin` do not start without it (the `local` profile has a development value). |
+| `CRYPTO_RPC_URL` | Ethereum node that `crypto-plugin` reads the test network through (`local` default: a public Sepolia node). |
+| `CRYPTO_REFUND_PRIVATE_KEY` | Private key of the PSP refund wallet (only `crypto-plugin`). Test network only; never commit it. |
+| `CRYPTO_MERCHANT_XPUB` | Extended public key of the local parking merchant (only `psp-core`, `local` profile). Empty = no crypto option on the checkout. |
 | `PAYPAL_BASE_URL` | PayPal API address for `paypal-plugin` (default: the PayPal sandbox). |
 | `PSP_ENCRYPTION_KEY` | AES-256 key (32 bytes, Base64) that encrypts merchant API secrets and MFA secrets in `psp_db` (only `psp-core`). No default: `psp-core` does not start without it. |
 | `INSTANCE_ID` | Name of this `psp-core` instance (default: `HOSTNAME`, else random). Each instance reads `psp.registry-events` in its own group `psp-registry-<INSTANCE_ID>`, so two instances must differ. |
@@ -105,3 +109,5 @@ Settings that differ per environment are read from environment variables:
 | `PSP_SUPER_ADMIN_EMAIL`, `PSP_SUPER_ADMIN_PASSWORD` | First super admin, created at startup only if none exists; the password is temporary and must be changed at first login. |
 
 Every key a module reads is in its `application.yml`.
+
+Docker Compose reads `.env`, but a service started from the IDE or with `mvn` does not. Set the variables in its run configuration.

@@ -7,6 +7,12 @@ server:
   ssl:
     enabled: false
 
+sep:
+  crypto:
+    rpc-url: ${CRYPTO_RPC_URL:https://ethereum-sepolia-rpc.publicnode.com}
+  psp:
+    api-secret: ${PSP_API_SECRET:dev-psp-plugin-secret-change-me}
+
 logging:
   structured:
     format:

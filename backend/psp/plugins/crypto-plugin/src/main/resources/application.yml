@@ -20,9 +20,18 @@ spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
       acks: all
       properties:
         enable.idempotence: true
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+        max.block.ms: 5000
+  task:
+    scheduling:
+      pool:
+        size: 4
 
 server:
   port: ${SERVER_PORT:8085}
@@ -57,7 +66,17 @@ logging:
     root: INFO
 
 sep:
+  capabilities:
+    currencies: RSD,EUR,USD
+    version: 0.1.0
   kafka:
     attempt-results-topic: psp.attempt-results
   crypto:
     rpc-url: ${CRYPTO_RPC_URL:}
+    chain-id: 11155111
+    required-confirmations: 3
+    pay-margin: 2m
+    min-pay-time: 1m
+    refund-private-key: ${CRYPTO_REFUND_PRIVATE_KEY:}
+  psp:
+    api-secret: ${PSP_API_SECRET:}
