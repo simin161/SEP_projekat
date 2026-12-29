@@ -27,6 +27,7 @@ import rs.sep.psp.repository.MerchantRepository;
 import rs.sep.psp.repository.PaymentAttemptRepository;
 import rs.sep.psp.repository.PaymentRepository;
 import rs.sep.psp.util.EncryptionService;
+import rs.sep.psp.webhook.WebhookOutbox;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -48,6 +49,7 @@ public class PaymentService {
     private final MerchantMethodRepository merchantMethodRepository;
     private final PaymentAttemptRepository paymentAttemptRepository;
     private final PluginClient pluginClient;
+    private final WebhookOutbox webhookOutbox;
     private final Clock clock;
     @Value("${sep.public-url}")
     private String publicUrl;
@@ -204,7 +206,9 @@ public class PaymentService {
             paymentAttemptRepository.changeStatus(attemptId, AttemptStatus.SUCCEEDED, AttemptStatus.REFUND_REQUIRED);
             return Optional.empty();
         }
-        return paymentRepository.findWithMerchant(payment.getId());
+        Payment paid = paymentRepository.findWithMerchant(payment.getId()).orElseThrow();
+        webhookOutbox.enqueue(paid, WebhookOutbox.PAYMENT_SUCCEEDED);
+        return Optional.of(paid);
     }
 
     private boolean sameAmount(Payment payment, AttemptResultDTO result) {
@@ -222,7 +226,12 @@ public class PaymentService {
 
     @Transactional
     public boolean expire(UUID paymentId) {
-        return paymentRepository.markExpired(paymentId) == 1;
+        if (paymentRepository.markExpired(paymentId) == 0) {
+            return false;
+        }
+        Payment expired = paymentRepository.findWithMerchant(paymentId).orElseThrow();
+        webhookOutbox.enqueue(expired, WebhookOutbox.PAYMENT_EXPIRED);
+        return true;
     }
 
     private CreatePaymentResponseDTO toResponse(Payment payment) {

@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
-import rs.sep.psp.client.WebhookClient;
 import rs.sep.psp.dto.request.AttemptResultDTO;
 import rs.sep.psp.model.Payment;
 import tools.jackson.databind.json.JsonMapper;
@@ -19,7 +18,6 @@ public class AttemptResultListener {
 
     private final PaymentService paymentService;
     private final JsonMapper jsonMapper;
-    private final WebhookClient webhookClient;
 
     @KafkaListener(topics = "${sep.kafka.attempt-results-topic}")
     public void onResult(String message, Acknowledgment acknowledgment) {
@@ -29,7 +27,6 @@ public class AttemptResultListener {
         Optional<Payment> succeeded = paymentService.applyResult(result);
         if (succeeded.isPresent()) {
             log.info("Payment {} SUCCEEDED", succeeded.get().getId());
-            webhookClient.send(succeeded.get(), "payment.succeeded");
         }
         acknowledgment.acknowledge();
     }

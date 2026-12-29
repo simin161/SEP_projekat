@@ -13,6 +13,7 @@ import rs.sep.psp.model.PaymentAttempt;
 import rs.sep.psp.model.enums.AttemptStatus;
 import rs.sep.psp.repository.PaymentAttemptRepository;
 import rs.sep.psp.repository.PaymentRepository;
+import rs.sep.psp.webhook.WebhookOutbox;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -35,6 +36,9 @@ class PaymentAmountTest {
 
     @Mock
     PaymentAttemptRepository paymentAttemptRepository;
+
+    @Mock
+    WebhookOutbox webhookOutbox;
 
     @InjectMocks
     PaymentService service;
