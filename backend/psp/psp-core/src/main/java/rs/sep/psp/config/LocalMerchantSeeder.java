@@ -15,6 +15,7 @@ import rs.sep.psp.repository.MerchantRepository;
 import rs.sep.psp.repository.PaymentMethodRepository;
 import rs.sep.psp.util.EncryptionService;
 
+
 @Slf4j
 @Component
 @Profile("local")
@@ -30,6 +31,11 @@ public class LocalMerchantSeeder implements CommandLineRunner {
     private final MerchantMethodRepository merchantMethodRepository;
     private final PaymentMethodRepository paymentMethodRepository;
     private final EncryptionService encryptionService;
+    @Value("${sep.parking-api-url}")
+    private String parkingApiUrl;
+
+    @Value("${sep.parking-web-url}")
+    private String parkingWebUrl;
     private final String cryptoXpub;
 
     public LocalMerchantSeeder(MerchantRepository merchantRepository,
@@ -49,7 +55,15 @@ public class LocalMerchantSeeder implements CommandLineRunner {
     public void run(String... args) {
         Merchant merchant = merchantRepository.findByMerchantId(MERCHANT_ID)
                 .orElseGet(this::createMerchant);
+        updateAddresses(merchant);
         activateCrypto(merchant);
+    }
+
+    private void updateAddresses(Merchant merchant) {
+        merchant.setWebhookUrl(parkingApiUrl + "/api/psp/webhooks");
+        merchant.setSuccessUrl(parkingWebUrl + "/payment/success");
+        merchant.setFailedUrl(parkingWebUrl + "/payment/failed");
+        merchant.setErrorUrl(parkingWebUrl + "/payment/error");
     }
 
     private Merchant createMerchant() {
@@ -57,10 +71,10 @@ public class LocalMerchantSeeder implements CommandLineRunner {
                 .merchantId(MERCHANT_ID)
                 .name("Parking servis DOO")
                 .apiSecretEnc(encryptionService.encrypt(API_SECRET))
-                .webhookUrl("http://localhost:8081/api/psp/webhooks")
-                .successUrl("http://localhost:5173/payment/success")
-                .failedUrl("http://localhost:5173/payment/failed")
-                .errorUrl("http://localhost:5173/payment/error")
+                .webhookUrl(parkingApiUrl + "/api/psp/webhooks")
+                .successUrl(parkingWebUrl + "/payment/success")
+                .failedUrl(parkingWebUrl + "/payment/failed")
+                .errorUrl(parkingWebUrl + "/payment/error")
                 .build());
 
         activate(merchant, method("IPS_QR"), BANK_MERCHANT_ID);

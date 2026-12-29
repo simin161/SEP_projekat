@@ -5,5 +5,7 @@ public enum AttemptStatus {
     SUCCEEDED,
     FAILED,
     EXPIRED,
-    ERROR
+    ERROR,
+    REFUND_REQUIRED,
+    REFUNDED
 }

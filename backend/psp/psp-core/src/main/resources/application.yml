@@ -69,6 +69,12 @@ logging:
 
 sep:
   instance-id: ${INSTANCE_ID:${HOSTNAME:${random.uuid}}}
+  public-url: ${PSP_PUBLIC_URL:https://localhost:8082}
+  parking-api-url: ${PARKING_API_URL:http://localhost:8081}
+  parking-web-url: ${PARKING_WEB_URL:http://localhost:5173}
+  card-qr-plugin-url: ${CARD_QR_PLUGIN_URL:http://localhost:8083}
+  paypal-plugin-url: ${PAYPAL_PLUGIN_URL:http://localhost:8084}
+  crypto-plugin-url: ${CRYPTO_PLUGIN_URL:http://localhost:8085}
   kafka:
     attempt-results-topic: psp.attempt-results
     registry-events-topic: psp.registry-events
