@@ -71,6 +71,7 @@ Files in `parking-service/src/main/resources`:
 
 - `application.yml`: the secure defaults, used in every environment.
 - `application-local.yml`: values for a developer machine only (no TLS, local passwords, database on port 5433, PSP on port 8082).
+- `application-demo.yml`: the demo profile. TLS stays on, the service uses the demo merchant, and every secret comes from the environment.
 - `db/migration/`: the database migrations.
 
 Settings that differ per environment are read from environment variables:

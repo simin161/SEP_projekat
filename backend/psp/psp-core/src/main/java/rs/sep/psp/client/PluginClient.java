@@ -29,6 +29,9 @@ public class PluginClient {
 
     public PluginClient(JsonMapper jsonMapper, Clock clock,
                         @Value("${sep.plugins.card-qr.api-secret}") String secret) {
+        if (secret.isBlank()) {
+            throw new IllegalStateException("sep.plugins.card-qr.api-secret is not set");
+        }
         this.jsonMapper = jsonMapper;
         this.clock = clock;
         this.secret = secret;

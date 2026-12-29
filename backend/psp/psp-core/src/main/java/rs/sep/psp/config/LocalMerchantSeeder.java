@@ -18,12 +18,11 @@ import rs.sep.psp.util.EncryptionService;
 
 @Slf4j
 @Component
-@Profile("local")
+@Profile({"local", "demo"})
 public class LocalMerchantSeeder implements CommandLineRunner {
 
-    // Isti ID i kljuc kao u parking-service/application-local.yml
+    // Isti ID kao u parking-service (sep.psp-client.merchant-id)
     private static final String MERCHANT_ID = "parking-local";
-    private static final String API_SECRET = "local-dev-only-psp-api-secret-0123456789";
     // ID istog prodavca u banci (bank_merchant)
     private static final String BANK_MERCHANT_ID = "PARKING-001";
 
@@ -36,17 +35,23 @@ public class LocalMerchantSeeder implements CommandLineRunner {
 
     @Value("${sep.parking-web-url}")
     private String parkingWebUrl;
+    private final String apiSecret;
     private final String cryptoXpub;
 
     public LocalMerchantSeeder(MerchantRepository merchantRepository,
                                MerchantMethodRepository merchantMethodRepository,
                                PaymentMethodRepository paymentMethodRepository,
                                EncryptionService encryptionService,
-                               @Value("${sep.local.crypto-xpub:}") String cryptoXpub) {
+                               @Value("${sep.seed-merchant.api-secret}") String apiSecret,
+                               @Value("${sep.seed-merchant.crypto-xpub:}") String cryptoXpub) {
+        if (apiSecret.isBlank()) {
+            throw new IllegalStateException("sep.seed-merchant.api-secret is not set");
+        }
         this.merchantRepository = merchantRepository;
         this.merchantMethodRepository = merchantMethodRepository;
         this.paymentMethodRepository = paymentMethodRepository;
         this.encryptionService = encryptionService;
+        this.apiSecret = apiSecret;
         this.cryptoXpub = cryptoXpub;
     }
 
@@ -70,7 +75,7 @@ public class LocalMerchantSeeder implements CommandLineRunner {
         Merchant merchant = merchantRepository.save(Merchant.builder()
                 .merchantId(MERCHANT_ID)
                 .name("Parking servis DOO")
-                .apiSecretEnc(encryptionService.encrypt(API_SECRET))
+                .apiSecretEnc(encryptionService.encrypt(apiSecret))
                 .webhookUrl(parkingApiUrl + "/api/psp/webhooks")
                 .successUrl(parkingWebUrl + "/payment/success")
                 .failedUrl(parkingWebUrl + "/payment/failed")

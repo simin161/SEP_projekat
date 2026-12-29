@@ -81,6 +81,9 @@ sep:
   card-qr-plugin-url: ${CARD_QR_PLUGIN_URL:http://localhost:8083}
   paypal-plugin-url: ${PAYPAL_PLUGIN_URL:http://localhost:8084}
   crypto-plugin-url: ${CRYPTO_PLUGIN_URL:http://localhost:8085}
+  plugins:
+    card-qr:
+      api-secret: ${PLUGIN_API_SECRET:}
   kafka:
     attempt-results-topic: psp.attempt-results
     registry-events-topic: psp.registry-events

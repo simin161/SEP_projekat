@@ -62,6 +62,14 @@ class HttpPspClientTest {
     }
 
     @Test
+    void blankApiSecretStopsStartup() {
+        PspClientProperties blank = new PspClientProperties("http://psp.test", "parking-test", "", "");
+
+        assertThatThrownBy(() -> new HttpPspClient(RestClient.create(), blank, signer, JsonMapper.builder().build(),
+                Clock.fixed(NOW, ZoneOffset.UTC))).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void sendsSignedRequestWithAllHeadersAndParsesResponse() {
         psp.expect(requestTo(URL))
                 .andExpect(method(HttpMethod.POST))

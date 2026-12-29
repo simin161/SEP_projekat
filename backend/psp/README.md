@@ -85,6 +85,7 @@ Each module has its own files in `src/main/resources`:
 
 - `application.yml`: the secure defaults, used in every environment.
 - `application-local.yml`: values for a developer machine only (no TLS, local passwords, database on port 5434).
+- `application-demo.yml`: the demo profile. TLS stays on, the parking merchant is created, and every secret comes from the environment.
 - `db/migration/`: the database migrations of this module.
 
 Settings that differ per environment are read from environment variables:
@@ -101,7 +102,9 @@ Settings that differ per environment are read from environment variables:
 | `PSP_API_SECRET` | HMAC key that `psp-core` signs its plug-in calls with. `card-qr-plugin` and `crypto-plugin` do not start without it (the `local` profile has a development value). |
 | `CRYPTO_RPC_URL` | Ethereum node that `crypto-plugin` reads the test network through (`local` default: a public Sepolia node). |
 | `CRYPTO_REFUND_PRIVATE_KEY` | Private key of the PSP refund wallet (only `crypto-plugin`). Test network only; never commit it. |
-| `CRYPTO_MERCHANT_XPUB` | Extended public key of the local parking merchant (only `psp-core`, `local` profile). Empty = no crypto option on the checkout. |
+| `PLUGIN_API_SECRET` | HMAC key that `psp-core` signs its plug-in calls with. Same value as `PSP_API_SECRET` of the plug-ins. No default: `psp-core` does not start without it. |
+| `PARKING_API_SECRET` | API key of the parking merchant that the `demo` profile creates (only `psp-core`). Same value as `PSP_API_SECRET` of `parking-service`. Used only when the merchant does not exist yet. |
+| `CRYPTO_MERCHANT_XPUB` | Extended public key of the parking merchant (only `psp-core`, `local` and `demo` profiles). Empty = no crypto option on the checkout. |
 | `PAYPAL_BASE_URL` | PayPal API address for `paypal-plugin` (default: the PayPal sandbox). |
 | `PSP_ENCRYPTION_KEY` | AES-256 key (32 bytes, Base64) that encrypts merchant API secrets and MFA secrets in `psp_db` (only `psp-core`). No default: `psp-core` does not start without it. |
 | `INSTANCE_ID` | Name of this `psp-core` instance (default: `HOSTNAME`, else random). Each instance reads `psp.registry-events` in its own group `psp-registry-<INSTANCE_ID>`, so two instances must differ. |

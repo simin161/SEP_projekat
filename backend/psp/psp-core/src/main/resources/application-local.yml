@@ -14,7 +14,8 @@ server:
 
 sep:
   public-url: ${PSP_PUBLIC_URL:http://localhost:8082}
-  local:
+  seed-merchant:
+    api-secret: local-dev-only-psp-api-secret-0123456789
     crypto-xpub: ${CRYPTO_MERCHANT_XPUB:}
   plugins:
     card-qr:

@@ -2,6 +2,8 @@ package rs.sep.psp.config;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -36,12 +38,14 @@ class LocalMerchantSeederTest {
     private final MerchantMethodRepository merchantMethodRepository = mock(MerchantMethodRepository.class);
     private final PaymentMethodRepository paymentMethodRepository = mock(PaymentMethodRepository.class);
 
+    private final EncryptionService encryptionService = mock(EncryptionService.class);
+
     private final ApplicationContextRunner context = new ApplicationContextRunner()
-            .withPropertyValues("spring.profiles.active=local")
+            .withPropertyValues("spring.profiles.active=local", "sep.seed-merchant.api-secret=merchant-secret")
             .withBean(MerchantRepository.class, () -> merchantRepository)
             .withBean(MerchantMethodRepository.class, () -> merchantMethodRepository)
             .withBean(PaymentMethodRepository.class, () -> paymentMethodRepository)
-            .withBean(EncryptionService.class, () -> mock(EncryptionService.class))
+            .withBean(EncryptionService.class, () -> encryptionService)
             .withUserConfiguration(LocalMerchantSeeder.class);
 
     @BeforeEach
@@ -59,7 +63,7 @@ class LocalMerchantSeederTest {
     void seederAddsCryptoToExistingMerchant() {
         given(merchantMethodRepository.existsById(MERCHANT_CRYPTO_ID)).willReturn(false, true);
 
-        context.withPropertyValues("sep.local.crypto-xpub=" + XPUB).run(started -> {
+        context.withPropertyValues("sep.seed-merchant.crypto-xpub=" + XPUB).run(started -> {
             LocalMerchantSeeder seeder = started.getBean(LocalMerchantSeeder.class);
             seeder.run();
             seeder.run();
@@ -75,9 +79,39 @@ class LocalMerchantSeederTest {
 
     @Test
     void seederSkipsCryptoWithoutXpub() {
-        context.withPropertyValues("sep.local.crypto-xpub=")
+        context.withPropertyValues("sep.seed-merchant.crypto-xpub=")
                 .run(started -> started.getBean(LocalMerchantSeeder.class).run());
 
         verify(merchantMethodRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"local", "demo"})
+    void createsMerchantWithConfiguredSecret(String profile) {
+        given(merchantRepository.findByMerchantId("parking-local")).willReturn(Optional.empty());
+        given(merchantRepository.save(any())).willAnswer(invocation -> {
+            Merchant merchant = invocation.getArgument(0);
+            ReflectionTestUtils.setField(merchant, "id", MERCHANT_ID);
+            return merchant;
+        });
+        given(paymentMethodRepository.findByCode(any())).willReturn(Optional.of(new PaymentMethod()));
+
+        context.withPropertyValues("spring.profiles.active=" + profile)
+                .run(started -> started.getBean(LocalMerchantSeeder.class).run());
+
+        verify(encryptionService).encrypt("merchant-secret");
+        verify(merchantRepository).save(any());
+    }
+
+    @Test
+    void merchantIsNotSeededWithoutProfile() {
+        context.withPropertyValues("spring.profiles.active=")
+                .run(started -> assertThat(started).doesNotHaveBean(LocalMerchantSeeder.class));
+    }
+
+    @Test
+    void blankSecretStopsStartup() {
+        context.withPropertyValues("spring.profiles.active=demo", "sep.seed-merchant.api-secret=")
+                .run(started -> assertThat(started).hasFailed());
     }
 }

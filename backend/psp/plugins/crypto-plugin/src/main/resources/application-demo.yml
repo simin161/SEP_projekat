@@ -1,0 +1,3 @@
+sep:
+  crypto:
+    rpc-url: ${CRYPTO_RPC_URL:https://ethereum-sepolia-rpc.publicnode.com}

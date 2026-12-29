@@ -1,0 +1,4 @@
+sep:
+  psp-client:
+    merchant-id: ${PSP_MERCHANT_ID:parking-local}
+    webhook-secret: ${PSP_WEBHOOK_SECRET:${PSP_API_SECRET:}}

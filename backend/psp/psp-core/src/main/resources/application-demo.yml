@@ -1,0 +1,8 @@
+sep:
+  parking-api-url: ${PARKING_API_URL:https://localhost:8081}
+  card-qr-plugin-url: ${CARD_QR_PLUGIN_URL:https://localhost:8083}
+  paypal-plugin-url: ${PAYPAL_PLUGIN_URL:https://localhost:8084}
+  crypto-plugin-url: ${CRYPTO_PLUGIN_URL:https://localhost:8085}
+  seed-merchant:
+    api-secret: ${PARKING_API_SECRET:}
+    crypto-xpub: ${CRYPTO_MERCHANT_XPUB:}

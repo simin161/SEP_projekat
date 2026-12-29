@@ -41,6 +41,9 @@ public class HttpPspClient implements PspClient {
 
     public HttpPspClient(RestClient pspRestClient, PspClientProperties properties, HmacSigner signer,
                          JsonMapper jsonMapper, Clock clock) {
+        if (properties.apiSecret() == null || properties.apiSecret().isBlank()) {
+            throw new IllegalStateException("sep.psp-client.api-secret is not set");
+        }
         this.pspRestClient = pspRestClient;
         this.properties = properties;
         this.signer = signer;

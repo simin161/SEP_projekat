@@ -22,6 +22,9 @@ public class PspSignatureVerifier {
     private final Clock clock;
 
     public PspSignatureVerifier(@Value("${sep.psp.hmac-secret}") String secret, Clock clock) {
+        if (secret.isBlank()) {
+            throw new IllegalStateException("sep.psp.hmac-secret is not set");
+        }
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
         this.clock = clock;
     }

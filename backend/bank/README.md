@@ -66,6 +66,7 @@ Files in `bank-service/src/main/resources`:
 
 - `application.yml`: the secure defaults, used in every environment.
 - `application-local.yml`: values for a developer machine only (no TLS, local passwords, database on port 5435).
+- `application-demo.yml`: the demo profile. TLS stays on, the demo cards are created, and every secret comes from the environment.
 - `db/migration/`: the database migrations.
 
 Settings that differ per environment are read from environment variables:
