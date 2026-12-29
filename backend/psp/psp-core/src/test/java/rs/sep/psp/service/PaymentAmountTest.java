@@ -79,4 +79,14 @@ class PaymentAmountTest {
 
         verify(paymentRepository, never()).markSucceeded(any(), any());
     }
+
+    @Test
+    void secondSuccessfulAttemptIsMarkedForRefund() {
+        given(paymentRepository.markSucceeded(PAYMENT_ID, "GTX-1")).willReturn(0);
+
+        assertThat(service.applyResult(result("200", "RSD"))).isEmpty();
+
+        verify(paymentAttemptRepository)
+                .changeStatus(ATTEMPT_ID, AttemptStatus.SUCCEEDED, AttemptStatus.REFUND_REQUIRED);
+    }
 }

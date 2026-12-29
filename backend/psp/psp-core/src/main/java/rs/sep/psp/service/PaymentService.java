@@ -196,10 +196,12 @@ public class PaymentService {
         if (!sameAmount(payment, result)) {
             log.error("Amount mismatch for attempt {}: expected {} {}, got {} {}, refund needed", attemptId,
                     payment.getAmount(), payment.getCurrency(), result.amount(), result.currency());
+            paymentAttemptRepository.changeStatus(attemptId, AttemptStatus.SUCCEEDED, AttemptStatus.REFUND_REQUIRED);
             return Optional.empty();
         }
         if (paymentRepository.markSucceeded(payment.getId(), result.globalTransactionId()) == 0) {
             log.warn("Second successful attempt {} for payment {}, refund needed", attemptId, payment.getId());
+            paymentAttemptRepository.changeStatus(attemptId, AttemptStatus.SUCCEEDED, AttemptStatus.REFUND_REQUIRED);
             return Optional.empty();
         }
         return paymentRepository.findWithMerchant(payment.getId());
