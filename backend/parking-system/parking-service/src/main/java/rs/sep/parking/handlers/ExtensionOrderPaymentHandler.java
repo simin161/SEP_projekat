@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import rs.sep.parking.common.components.PaymentMatcher;
 import rs.sep.parking.common.constants.StatusReasons;
+import rs.sep.parking.config.ParkingProperties;
 import rs.sep.parking.dto.psp.PspEvent;
 import rs.sep.parking.model.Extension;
 import rs.sep.parking.model.ParkingOrder;
@@ -18,11 +19,13 @@ import rs.sep.parking.model.enums.SessionStatus;
 import rs.sep.parking.model.enums.StatusEntityType;
 import rs.sep.parking.repositories.ExtensionRepository;
 import rs.sep.parking.repositories.ParkingSessionRepository;
+import rs.sep.parking.repositories.VehicleRepository;
 import rs.sep.parking.service.OrderStatusService;
 import rs.sep.parking.service.StatusHistoryService;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,6 +40,8 @@ public class ExtensionOrderPaymentHandler implements OrderPaymentHandler {
     private final StatusHistoryService statusHistoryService;
     private final ExtensionRepository extensions;
     private final ParkingSessionRepository sessions;
+    private final VehicleRepository vehicles;
+    private final ParkingProperties parkingProperties;
     private final Clock clock;
 
     @Override
@@ -67,8 +72,15 @@ public class ExtensionOrderPaymentHandler implements OrderPaymentHandler {
         ParkingSession session = sessions.findByIdForUpdate(sessionId)
                 .orElseThrow(() -> new IllegalStateException("Session " + sessionId + " of order " + order.getId()
                         + " not found"));
-        if (session.getStatus() != SessionStatus.ACTIVE || !session.getEndAt().isAfter(clock.instant())) {
+        Instant now = clock.instant();
+        // What counts is that the driver started in time, so a late confirmation is accepted during the grace period.
+        if (session.getStatus() == SessionStatus.EXPIRED
+                || !now.isBefore(session.getEndAt().plus(parkingProperties.extensionGrace()))) {
             orderStatusService.requireRefund(order, event, StatusReasons.SESSION_ENDED);
+            return;
+        }
+        if (!session.getEndAt().isAfter(now) && hasNewSession(session, now)) {
+            orderStatusService.requireRefund(order, event, StatusReasons.VEHICLE_ALREADY_ACTIVE);
             return;
         }
 
@@ -87,6 +99,15 @@ public class ExtensionOrderPaymentHandler implements OrderPaymentHandler {
         endPendingOrder(order, event, OrderStatus.EXPIRED, StatusReasons.PSP_PAYMENT_EXPIRED);
     }
 
+    /** While the extension waited, the driver may have bought a new session for the same vehicle. */
+    private boolean hasNewSession(ParkingSession ended, Instant now) {
+        // The same lock as when a session is activated, so the two cannot miss each other.
+        UUID vehicleId = ended.getVehicle().getId();
+        vehicles.findByIdForUpdate(vehicleId)
+                .orElseThrow(() -> new IllegalStateException("Vehicle " + vehicleId + " not found"));
+        return sessions.existsActiveForVehicle(vehicleId, now);
+    }
+
     private void apply(ParkingOrder order, PspEvent event, ParkingSession session) {
         Extension extension = extensions.findByOrderId(order.getId())
                 .orElseThrow(() -> new IllegalStateException("Order " + order.getId() + " has no extension"));
@@ -94,6 +115,11 @@ public class ExtensionOrderPaymentHandler implements OrderPaymentHandler {
         // Counted from the old end, so the driver gets every paid minute however long the payment took.
         session.setEndAt(extension.getPreviousEndAt().plus(Duration.ofMinutes(extension.getDurationMin())));
         session.setExtensionsCount(session.getExtensionsCount() + 1);
+        if (session.getStatus() != SessionStatus.ACTIVE) {
+            statusHistoryService.recordPaymentStatusChange(StatusEntityType.SESSION, session.getId(),
+                    session.getStatus(), SessionStatus.ACTIVE, StatusReasons.SESSION_EXTENDED);
+            session.setStatus(SessionStatus.ACTIVE);
+        }
 
         statusHistoryService.recordPaymentStatusChange(StatusEntityType.EXTENSION, extension.getId(),
                 extension.getStatus(), ExtensionStatus.APPLIED, StatusReasons.PAYMENT_CONFIRMED);
