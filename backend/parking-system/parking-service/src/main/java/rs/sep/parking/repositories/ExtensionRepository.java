@@ -11,4 +11,6 @@ public interface ExtensionRepository extends JpaRepository<Extension, UUID> {
 
     /** At most one row for PENDING: the unique index uq_extension_session_pending guarantees it. */
     Optional<Extension> findBySessionIdAndStatus(UUID sessionId, ExtensionStatus status);
+
+    Optional<Extension> findByOrderId(UUID orderId);
 }

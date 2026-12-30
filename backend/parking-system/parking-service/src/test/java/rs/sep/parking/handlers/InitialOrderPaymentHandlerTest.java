@@ -18,8 +18,10 @@ import rs.sep.parking.model.enums.OrderStatus;
 import rs.sep.parking.model.enums.OrderType;
 import rs.sep.parking.model.enums.PspEventType;
 import rs.sep.parking.model.enums.StatusEntityType;
+import rs.sep.parking.repositories.ExtensionRepository;
 import rs.sep.parking.repositories.ParkingSessionRepository;
 import rs.sep.parking.repositories.VehicleRepository;
+import rs.sep.parking.service.OrderStatusService;
 import rs.sep.parking.service.SessionActivatorService;
 import rs.sep.parking.service.StatusHistoryService;
 
@@ -70,8 +72,8 @@ class InitialOrderPaymentHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new InitialOrderPaymentHandler(new PaymentMatcher(), sessionActivatorService, statusHistoryService,
-                vehicleRepository, parkingSessionRepository, Clock.fixed(NOW, ZoneOffset.UTC));
+        handler = new InitialOrderPaymentHandler(new PaymentMatcher(), sessionActivatorService,
+                new OrderStatusService(statusHistoryService, mock(ExtensionRepository.class)), vehicleRepository, parkingSessionRepository, Clock.fixed(NOW, ZoneOffset.UTC));
         given(vehicle.getId()).willReturn(VEHICLE_ID);
     }
 

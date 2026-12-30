@@ -11,7 +11,6 @@ import rs.sep.parking.exceptions.DuplicateFoundException;
 import rs.sep.parking.exceptions.NotFoundException;
 import rs.sep.parking.model.ParkingOrder;
 import rs.sep.parking.model.enums.OrderStatus;
-import rs.sep.parking.model.enums.StatusEntityType;
 import rs.sep.parking.repositories.ParkingOrderRepository;
 
 import java.math.RoundingMode;
@@ -27,15 +26,15 @@ public class PaymentService {
     private final ParkingOrderRepository parkingOrderRepository;
     private final PspClient pspClient;
     private final TransactionTemplate transaction;
-    private final StatusHistoryService statusHistoryService;
+    private final OrderStatusService orderStatusService;
     private final Clock clock;
 
     public PaymentService(ParkingOrderRepository parkingOrderRepository, PspClient pspClient,
-                          TransactionTemplate transaction, StatusHistoryService statusHistoryService, Clock clock) {
+                          TransactionTemplate transaction, OrderStatusService orderStatusService, Clock clock) {
         this.parkingOrderRepository = parkingOrderRepository;
         this.pspClient = pspClient;
         this.transaction = transaction;
-        this.statusHistoryService = statusHistoryService;
+        this.orderStatusService = orderStatusService;
         this.clock = clock;
     }
 
@@ -53,9 +52,7 @@ public class PaymentService {
                     throw new DuplicateFoundException(WINDOW_ELAPSED);
                 }
                 // Returned rather than thrown, so the transaction commits the EXPIRED status.
-                statusHistoryService.recordPaymentStatusChange(StatusEntityType.ORDER, found.getId(),
-                        found.getStatus(), OrderStatus.EXPIRED, StatusReasons.PAYMENT_WINDOW_ELAPSED);
-                found.setStatus(OrderStatus.EXPIRED);
+                orderStatusService.change(found, OrderStatus.EXPIRED, StatusReasons.PAYMENT_WINDOW_ELAPSED);
             }
             return found;
         });

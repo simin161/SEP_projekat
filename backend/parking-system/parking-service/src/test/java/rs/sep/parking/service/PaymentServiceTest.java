@@ -16,10 +16,13 @@ import rs.sep.parking.dto.psp.CreatePaymentResponse;
 import rs.sep.parking.exceptions.DuplicateFoundException;
 import rs.sep.parking.exceptions.NotFoundException;
 import rs.sep.parking.exceptions.PspUnavailableException;
+import rs.sep.parking.model.Extension;
 import rs.sep.parking.model.ParkingOrder;
+import rs.sep.parking.model.enums.ExtensionStatus;
 import rs.sep.parking.model.enums.OrderStatus;
 import rs.sep.parking.model.enums.OrderType;
 import rs.sep.parking.model.enums.StatusEntityType;
+import rs.sep.parking.repositories.ExtensionRepository;
 import rs.sep.parking.repositories.ParkingOrderRepository;
 
 import java.math.BigDecimal;
@@ -60,6 +63,9 @@ class PaymentServiceTest {
     @Mock
     StatusHistoryService statusHistoryService;
 
+    @Mock
+    ExtensionRepository extensions;
+
     PaymentService service;
 
     @BeforeEach
@@ -69,7 +75,7 @@ class PaymentServiceTest {
 
     private PaymentService serviceAt(Instant now) {
         return new PaymentService(parkingOrderRepository, pspClient, new TransactionTemplate(transactionManager),
-                statusHistoryService, Clock.fixed(now, ZoneOffset.UTC));
+                new OrderStatusService(statusHistoryService, extensions), Clock.fixed(now, ZoneOffset.UTC));
     }
 
     @Test
@@ -147,6 +153,20 @@ class PaymentServiceTest {
                 OrderStatus.PENDING_PAYMENT, OrderStatus.EXPIRED, StatusReasons.PAYMENT_WINDOW_ELAPSED);
         verifyNoInteractions(pspClient);
         verify(parkingOrderRepository, never()).attachPaymentId(any(), anyString());
+    }
+
+    @Test
+    void extensionOrderPastItsPaymentWindowAlsoClosesItsExtension() {
+        ParkingOrder order = givenOrder(OrderStatus.PENDING_PAYMENT, new BigDecimal("100.00"));
+        order.setType(OrderType.EXTENSION);
+        Extension extension = Extension.builder().order(order).build();
+        given(extensions.findByOrderId(order.getId())).willReturn(Optional.of(extension));
+
+        assertThatThrownBy(() -> serviceAt(Instant.parse("2026-11-24T20:00:00Z")).start(ANA, ORDER_ID))
+                .isInstanceOf(DuplicateFoundException.class);
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.EXPIRED);
+        assertThat(extension.getStatus()).isEqualTo(ExtensionStatus.REJECTED);
     }
 
     @Test

@@ -13,7 +13,6 @@ import rs.sep.parking.exceptions.PspUnavailableException;
 import rs.sep.parking.model.ParkingOrder;
 import rs.sep.parking.model.enums.OrderStatus;
 import rs.sep.parking.model.enums.PspEventType;
-import rs.sep.parking.model.enums.StatusEntityType;
 import rs.sep.parking.repositories.ParkingOrderRepository;
 
 import java.time.Clock;
@@ -48,17 +47,17 @@ public class ReconciliationJob {
     private final ParkingOrderRepository orders;
     private final PspClient pspClient;
     private final WebhookService webhookService;
-    private final StatusHistoryService statusHistoryService;
+    private final OrderStatusService orderStatusService;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     public ReconciliationJob(ParkingOrderRepository orders, PspClient pspClient, WebhookService webhookService,
-                             StatusHistoryService statusHistoryService, PlatformTransactionManager transactionManager,
+                             OrderStatusService orderStatusService, PlatformTransactionManager transactionManager,
                              Clock clock) {
         this.orders = orders;
         this.pspClient = pspClient;
         this.webhookService = webhookService;
-        this.statusHistoryService = statusHistoryService;
+        this.orderStatusService = orderStatusService;
         this.tx = new TransactionTemplate(transactionManager);
         this.clock = clock;
     }
@@ -148,9 +147,7 @@ public class ReconciliationJob {
         if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
             return;
         }
-        statusHistoryService.recordPaymentStatusChange(StatusEntityType.ORDER, order.getId(), order.getStatus(),
-                OrderStatus.EXPIRED, StatusReasons.PAYMENT_WINDOW_ELAPSED);
-        order.setStatus(OrderStatus.EXPIRED);
+        orderStatusService.change(order, OrderStatus.EXPIRED, StatusReasons.PAYMENT_WINDOW_ELAPSED);
     }
 
     private PspEvent event(PaymentStatusResponse payment, PspEventType type) {

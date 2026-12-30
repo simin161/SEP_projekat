@@ -13,11 +13,14 @@ import rs.sep.parking.common.constants.StatusReasons;
 import rs.sep.parking.dto.psp.PaymentStatusResponse;
 import rs.sep.parking.exceptions.PspUnavailableException;
 import rs.sep.parking.handlers.InitialOrderPaymentHandler;
+import rs.sep.parking.model.Extension;
 import rs.sep.parking.model.ParkingOrder;
 import rs.sep.parking.model.Vehicle;
+import rs.sep.parking.model.enums.ExtensionStatus;
 import rs.sep.parking.model.enums.OrderStatus;
 import rs.sep.parking.model.enums.OrderType;
 import rs.sep.parking.model.enums.StatusEntityType;
+import rs.sep.parking.repositories.ExtensionRepository;
 import rs.sep.parking.repositories.ParkingOrderRepository;
 import rs.sep.parking.repositories.ParkingSessionRepository;
 import rs.sep.parking.repositories.VehicleRepository;
@@ -56,6 +59,8 @@ class ReconciliationJobTest {
     private final ParkingOrderRepository orders = mock(ParkingOrderRepository.class);
     private final PspClient psp = mock(PspClient.class);
     private final StatusHistoryService history = mock(StatusHistoryService.class);
+    private final ExtensionRepository extensions = mock(ExtensionRepository.class);
+    private final OrderStatusService orderStatus = new OrderStatusService(history, extensions);
     private final SessionActivatorService activator = mock(SessionActivatorService.class);
     private final WebhookInboxRepository inbox = mock(WebhookInboxRepository.class);
     private final VehicleRepository vehicles = mock(VehicleRepository.class);
@@ -175,6 +180,20 @@ class ReconciliationJobTest {
     }
 
     @Test
+    void expiredExtensionOrderAlsoClosesItsExtension() {
+        order.setType(OrderType.EXTENSION);
+        order.setPspPaymentId(null);
+        Extension extension = Extension.builder().order(order).build();
+        given(extensions.findByOrderId(order.getId())).willReturn(Optional.of(extension));
+        given(psp.findPayment("o-1")).willReturn(Optional.empty());
+
+        jobAt(EXPIRES_AT.plus(ReconciliationJob.GRACE).plusSeconds(1)).run();
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.EXPIRED);
+        assertThat(extension.getStatus()).isEqualTo(ExtensionStatus.REJECTED);
+    }
+
+    @Test
     void orderNeverSentToPspCanStillBePaidInsideItsWindow() {
         order.setPspPaymentId(null);
         given(psp.findPayment("o-1")).willReturn(Optional.empty());
@@ -279,10 +298,10 @@ class ReconciliationJobTest {
 
     private ReconciliationJob jobAt(Instant now) {
         Clock clock = Clock.fixed(now, ZoneOffset.UTC);
-        InitialOrderPaymentHandler handler = new InitialOrderPaymentHandler(new PaymentMatcher(), activator, history,
+        InitialOrderPaymentHandler handler = new InitialOrderPaymentHandler(new PaymentMatcher(), activator, orderStatus,
                 vehicles, mock(ParkingSessionRepository.class), clock);
         WebhookService webhookService = new WebhookService(inbox, orders, List.of(handler), clock);
-        return new ReconciliationJob(orders, psp, webhookService, history, mock(PlatformTransactionManager.class),
+        return new ReconciliationJob(orders, psp, webhookService, orderStatus, mock(PlatformTransactionManager.class),
                 clock);
     }
 

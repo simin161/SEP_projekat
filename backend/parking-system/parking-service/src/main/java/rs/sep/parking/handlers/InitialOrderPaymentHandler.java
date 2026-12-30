@@ -11,11 +11,10 @@ import rs.sep.parking.dto.psp.PspEvent;
 import rs.sep.parking.model.ParkingOrder;
 import rs.sep.parking.model.enums.OrderStatus;
 import rs.sep.parking.model.enums.OrderType;
-import rs.sep.parking.model.enums.StatusEntityType;
 import rs.sep.parking.repositories.ParkingSessionRepository;
 import rs.sep.parking.repositories.VehicleRepository;
+import rs.sep.parking.service.OrderStatusService;
 import rs.sep.parking.service.SessionActivatorService;
-import rs.sep.parking.service.StatusHistoryService;
 
 import java.time.Clock;
 import java.util.Optional;
@@ -28,7 +27,7 @@ public class InitialOrderPaymentHandler implements OrderPaymentHandler {
 
     private final PaymentMatcher paymentMatcher;
     private final SessionActivatorService sessionActivatorService;
-    private final StatusHistoryService statusHistoryService;
+    private final OrderStatusService orderStatusService;
     private final VehicleRepository vehicleRepository;
     private final ParkingSessionRepository parkingSessionRepository;
     private final Clock clock;
@@ -47,7 +46,7 @@ public class InitialOrderPaymentHandler implements OrderPaymentHandler {
             return;
         }
         if (status == OrderStatus.EXPIRED || status == OrderStatus.FAILED) {
-            requireRefund(order, event, StatusReasons.LATE_PAYMENT);
+            orderStatusService.requireRefund(order, event, StatusReasons.LATE_PAYMENT);
             return;
         }
         if (status != OrderStatus.PENDING_PAYMENT) {
@@ -57,7 +56,7 @@ public class InitialOrderPaymentHandler implements OrderPaymentHandler {
 
         Optional<StatusReasons> mismatch = paymentMatcher.mismatchReason(order, event);
         if (mismatch.isPresent()) {
-            requireRefund(order, event, mismatch.get());
+            orderStatusService.requireRefund(order, event, mismatch.get());
             return;
         }
 
@@ -68,13 +67,13 @@ public class InitialOrderPaymentHandler implements OrderPaymentHandler {
                 .orElseThrow(() -> new IllegalStateException("Vehicle " + vehicleId + " of order "
                         + order.getId() + " not found"));
         if (parkingSessionRepository.existsActiveForVehicle(vehicleId, clock.instant())) {
-            requireRefund(order, event, StatusReasons.VEHICLE_ALREADY_ACTIVE);
+            orderStatusService.requireRefund(order, event, StatusReasons.VEHICLE_ALREADY_ACTIVE);
             return;
         }
 
         sessionActivatorService.activate(order, event);
-        changeStatus(order, OrderStatus.PAID, StatusReasons.PAYMENT_CONFIRMED);
-        changeStatus(order, OrderStatus.COMPLETED, StatusReasons.SESSION_ACTIVATED);
+        orderStatusService.change(order, OrderStatus.PAID, StatusReasons.PAYMENT_CONFIRMED);
+        orderStatusService.change(order, OrderStatus.COMPLETED, StatusReasons.SESSION_ACTIVATED);
     }
 
     @Override
@@ -95,29 +94,6 @@ public class InitialOrderPaymentHandler implements OrderPaymentHandler {
                     event.type().wire(), event.paymentId());
             return;
         }
-        changeStatus(order, to, reason);
-    }
-
-    /**
-     * Placanje je proslo, ali se sesija ne aktivira: novac treba vratiti. Pamte se ID-jevi bas tog
-     * placanja (iz webhook-a), jer po njima RefundJob trazi povracaj od PSP-a.
-     */
-    private void requireRefund(ParkingOrder order, PspEvent event, StatusReasons reason) {
-        log.warn("Order {} was paid but cannot be activated ({}), refund required", order.getId(), reason);
-        if (order.getPspPaymentId() != null && !order.getPspPaymentId().equals(event.paymentId())) {
-            // Vraca se ono sto je naplaceno: placanje iz dogadjaja, ne ono koje je porudzbina ocekivala.
-            log.warn("Order {} expected payment {}, refunding charged payment {}", order.getId(),
-                    order.getPspPaymentId(), event.paymentId());
-        }
-        order.setPspPaymentId(event.paymentId());
-        order.setGlobalTransactionId(event.globalTransactionId());
-        order.setRefundAttempts(0);
-        order.setRefundNextAttemptAt(null);
-        changeStatus(order, OrderStatus.REFUND_REQUIRED, reason);
-    }
-
-    private void changeStatus(ParkingOrder order, OrderStatus to, StatusReasons reason) {
-        statusHistoryService.recordPaymentStatusChange(StatusEntityType.ORDER, order.getId(), order.getStatus(), to, reason);
-        order.setStatus(to);
+        orderStatusService.change(order, to, reason);
     }
 }
