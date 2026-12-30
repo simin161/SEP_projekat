@@ -44,4 +44,8 @@ public interface ParkingSessionRepository extends JpaRepository<ParkingSession, 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM ParkingSession s WHERE s.id = :id AND s.userId = :userId")
     Optional<ParkingSession> findByIdAndUserIdForUpdate(UUID id, UUID userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM ParkingSession s WHERE s.id = :id")
+    Optional<ParkingSession> findByIdForUpdate(UUID id);
 }
