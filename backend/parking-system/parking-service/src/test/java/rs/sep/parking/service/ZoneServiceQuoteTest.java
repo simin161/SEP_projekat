@@ -52,7 +52,7 @@ class ZoneServiceQuoteTest {
     @BeforeEach
     void setUp() {
         service = new ZoneService(zoneRepository, new ZoneRuleValidator(),
-                new PriceCalculator(new ParkingProperties(BELGRADE, Duration.ofMinutes(15))));
+                new PriceCalculator(new ParkingProperties(BELGRADE, Duration.ofMinutes(15), Duration.ofMinutes(4))));
     }
 
     @Test

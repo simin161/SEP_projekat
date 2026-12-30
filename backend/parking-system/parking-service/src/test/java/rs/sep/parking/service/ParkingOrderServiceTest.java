@@ -91,7 +91,7 @@ class ParkingOrderServiceTest {
     void setUp() {
         service = new ParkingOrderService(parkingOrderRepository, parkingSessionRepository, vehicleRepository,
                 zoneRepository, zoneService,
-                new ParkingProperties(ZoneId.of("Europe/Belgrade"), Duration.ofMinutes(15)),
+                new ParkingProperties(ZoneId.of("Europe/Belgrade"), Duration.ofMinutes(15), Duration.ofMinutes(4)),
                 Clock.fixed(NOW, ZoneOffset.UTC), statusHistoryService);
 
         anasVehicle = entity(Vehicle.class);

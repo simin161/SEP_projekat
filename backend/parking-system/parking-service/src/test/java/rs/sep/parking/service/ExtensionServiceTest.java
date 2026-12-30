@@ -83,7 +83,7 @@ class ExtensionServiceTest {
     @BeforeEach
     void setUp() {
         service = new ExtensionService(sessions, extensions, orders, zones, zoneService, new ZoneRuleValidator(),
-                statusHistoryService, new ParkingProperties(ZoneId.of("Europe/Belgrade"), Duration.ofMinutes(15)),
+                statusHistoryService, new ParkingProperties(ZoneId.of("Europe/Belgrade"), Duration.ofMinutes(15), Duration.ofMinutes(4)),
                 Clock.fixed(NOW, ZoneOffset.UTC));
 
         // BaseEntity has no id setter, so entities whose id is read are mocks.
@@ -131,6 +131,19 @@ class ExtensionServiceTest {
 
         assertThat(response.type()).isEqualTo(OrderType.EXTENSION);
         assertThat(response.amount()).isEqualTo(new BigDecimal("50.00"));
+    }
+
+    @Test
+    void orderCannotBePaidLongerThanALatePaymentIsAccepted() {
+        session.setEndAt(NOW.plus(Duration.ofMinutes(5)));
+        givenLockedSession();
+        given(zoneService.quoteExtension(session, 60, NOW)).willReturn(quote(60));
+        givenSaved();
+
+        service.start(ANA, SESSION_ID, 60);
+
+        // 5 min to the end and 4 min of grace, less than the usual 15.
+        assertThat(savedOrder().getExpiresAt()).isEqualTo(NOW.plus(Duration.ofMinutes(9)));
     }
 
     @Test

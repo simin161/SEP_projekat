@@ -92,7 +92,7 @@ public class ExtensionService {
                 .amount(quote.amount())
                 .currency(quote.currency())
                 .merchantOrderId(UUID.randomUUID().toString())
-                .expiresAt(now.plus(parkingProperties.orderPaymentTimeout()))
+                .expiresAt(payableUntil(session, now))
                 .build());
         statusHistoryService.recordPaymentStatusChange(StatusEntityType.ORDER, order.getId(), null,
                 order.getStatus(), StatusReasons.CREATED);
@@ -108,6 +108,13 @@ public class ExtensionService {
                 extension.getStatus(), StatusReasons.CREATED);
 
         return ParkingOrderResponse.from(order);
+    }
+
+    /** After the grace period a payment would only be refunded, so it must not even be started then. */
+    private Instant payableUntil(ParkingSession session, Instant now) {
+        Instant usual = now.plus(parkingProperties.orderPaymentTimeout());
+        Instant graceEnd = session.getEndAt().plus(parkingProperties.extensionGrace());
+        return usual.isBefore(graceEnd) ? usual : graceEnd;
     }
 
     private ParkingSession ownSession(UUID userId, UUID sessionId) {

@@ -48,4 +48,20 @@ public interface ParkingSessionRepository extends JpaRepository<ParkingSession, 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM ParkingSession s WHERE s.id = :id")
     Optional<ParkingSession> findByIdForUpdate(UUID id);
+
+    /**
+     * SessionExpiryJob: sessions whose time is over, and those waiting for an extension that is no longer
+     * pending or whose grace period ended ({@code graceOverBefore}).
+     */
+    @Query(value = """
+            SELECT s.id FROM parking_session s
+            WHERE (s.status = 'ACTIVE' AND s.end_at <= :now)
+               OR (s.status = 'EXPIRED_PENDING_EXTENSION'
+                   AND (s.end_at <= :graceOverBefore
+                        OR NOT EXISTS (SELECT 1 FROM extension e
+                                       WHERE e.session_id = s.id AND e.status = 'PENDING')))
+            ORDER BY s.end_at
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<UUID> findDueForExpiry(Instant now, Instant graceOverBefore, int limit);
 }
