@@ -12,9 +12,11 @@ import rs.sep.parking.config.ParkingProperties;
 import rs.sep.parking.dto.PriceQuote;
 import rs.sep.parking.exceptions.NotFoundException;
 import rs.sep.parking.exceptions.RuleViolationException;
+import rs.sep.parking.model.ParkingSession;
 import rs.sep.parking.model.Tariff;
 import rs.sep.parking.model.Zone;
 import rs.sep.parking.model.ZoneRule;
+import rs.sep.parking.model.enums.SessionStatus;
 import rs.sep.parking.repositories.ZoneRepository;
 
 import java.math.BigDecimal;
@@ -139,6 +141,51 @@ class ZoneServiceQuoteTest {
                 .isInstanceOf(NotFoundException.class);
     }
 
+    @Test
+    void extensionIsPricedFromTheEndOfThePaidTime() {
+        Zone g1 = extendableG1();
+        ParkingSession session = session(g1, belgrade(20, 0), belgrade(22, 0));
+
+        // Bought at 20:30 by day, but the added hour is 22:00-23:00, at the night price.
+        PriceQuote quote = service.quoteExtension(session, 60, belgrade(20, 30));
+
+        assertThat(quote.amount()).isEqualTo(new BigDecimal("40.00"));
+        assertThat(quote.currency()).isEqualTo("RSD");
+        assertThat(quote.zoneId()).isEqualTo(g1.getId());
+        assertThat(quote.startAt()).isEqualTo(belgrade(22, 0));
+        assertThat(quote.endAt()).isEqualTo(belgrade(23, 0));
+    }
+
+    @Test
+    void extensionAgainstTheRulesIsNotPriced() {
+        ParkingSession session = session(extendableG1(), belgrade(20, 0), belgrade(22, 0));
+
+        assertThatThrownBy(() -> service.quoteExtension(session, 90, belgrade(20, 30)))
+                .hasFieldOrPropertyWithValue("code", DURATION_STEP);
+    }
+
+    @Test
+    void extensionInsideTheFreePeriodIsRejected() {
+        ZoneRule rule = rule(15, 60, 15);
+        rule.setExtensionsAllowed(true);
+        rule.setMaxMinutesPerExtension(30);
+        Zone zone = zone("Z1", "RSD", true, rule, tariff(7, 21, "120.00"));
+        ParkingSession session = session(zone, belgrade(20, 30), belgrade(21, 0));
+
+        assertThatThrownBy(() -> service.quoteExtension(session, 15, belgrade(20, 45)))
+                .hasFieldOrPropertyWithValue("code", FREE_PERIOD);
+    }
+
+    private Zone extendableG1() {
+        ZoneRule rule = rule(60, 1440, 60);
+        rule.setExtensionsAllowed(true);
+        rule.setMaxMinutesPerExtension(1440);
+        return zone("G1", "RSD", true, rule, tariff(7, 22, "100.00"), tariff(22, 7, "40.00"));
+    }
+
+    private static ParkingSession session(Zone zone, Instant start, Instant end) {
+        return ParkingSession.builder().zone(zone).status(SessionStatus.ACTIVE).startAt(start).endAt(end).build();
+    }
 
     private Zone z1() {
         return zone("Z1", "RSD", true, rule(15, 60, 15), tariff(7, 21, "120.00"));

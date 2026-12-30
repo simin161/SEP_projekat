@@ -17,6 +17,7 @@ import rs.sep.parking.dto.ZoneResponse;
 import rs.sep.parking.exceptions.InvalidSearchException;
 import rs.sep.parking.exceptions.NotFoundException;
 import rs.sep.parking.exceptions.RuleViolationException;
+import rs.sep.parking.model.ParkingSession;
 import rs.sep.parking.model.Zone;
 import rs.sep.parking.repositories.ZoneRepository;
 
@@ -75,12 +76,25 @@ public class ZoneService {
                 .orElseThrow(() -> new NotFoundException("Zone"));
         zoneRuleValidator.validateNewSession(zone, durationMinutes);
 
+        return priced(zone, start, durationMinutes);
+    }
+
+    /** The added time begins where the paid time ends, so it is priced from there and not from {@code now}. */
+    public PriceQuote quoteExtension(ParkingSession session, int additionalMinutes, Instant now) {
+        Zone zone = zoneRepository.findWithDetailsById(session.getZone().getId())
+                .orElseThrow(() -> new NotFoundException("Zone"));
+        zoneRuleValidator.validateExtension(session, zone, additionalMinutes, now);
+
+        return priced(zone, session.getEndAt(), additionalMinutes);
+    }
+
+    private PriceQuote priced(Zone zone, Instant start, int durationMinutes) {
         BigDecimal amount = priceCalculator.price(zone, start, durationMinutes);
         if (amount.signum() == 0) {
             throw new RuleViolationException(FREE_PERIOD,
                     "Parking in the zone " + zone.getCode() + " is free during this period.");
         }
-        return new PriceQuote(zoneId, durationMinutes, amount, zone.getCurrency(),
+        return new PriceQuote(zone.getId(), durationMinutes, amount, zone.getCurrency(),
                 start, start.plus(durationMinutes, ChronoUnit.MINUTES));
     }
 
