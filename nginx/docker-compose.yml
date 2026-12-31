@@ -1,0 +1,9 @@
+name: sep-nginx-dev
+
+services:
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "127.0.0.1:8082:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
