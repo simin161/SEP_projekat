@@ -18,6 +18,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -31,7 +32,7 @@ import java.util.UUID;
 @Builder
 @Entity
 @Table(name = "crypto_payment")
-public class CryptoPayment {
+public class CryptoPayment implements Persistable<UUID> {
 
     @Id
     private UUID attemptId;
@@ -83,4 +84,14 @@ public class CryptoPayment {
     @UpdateTimestamp
     @Column(nullable = false)
     private Instant updatedAt;
+
+    @Override
+    public UUID getId() {
+        return attemptId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return createdAt == null;
+    }
 }
