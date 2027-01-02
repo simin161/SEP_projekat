@@ -96,7 +96,7 @@ class DepositScannerTest {
 
         scanner.scan();
 
-        verify(deposits).insertIfAbsent("0xaa", ATTEMPT, SENDER.toLowerCase(), WEI, 101, BLOCK_TIME, NOW);
+        verify(deposits).recordSeen("0xaa", ATTEMPT, SENDER.toLowerCase(), WEI, 101, BLOCK_TIME, NOW);
         verify(cursors).advance(NETWORK, 101, BLOCK_TIME);
     }
 

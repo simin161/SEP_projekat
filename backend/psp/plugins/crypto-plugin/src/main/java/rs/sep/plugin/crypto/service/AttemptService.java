@@ -142,13 +142,7 @@ public class AttemptService {
     }
 
     private static AttemptStatusResponse toStatus(CryptoPayment payment) {
-        String status = switch (payment.getStatus()) {
-            case AWAITING -> "PENDING";
-            case CONFIRMED -> "SUCCEEDED";
-            case FAILED -> "FAILED";
-            case EXPIRED -> "EXPIRED";
-        };
-        return new AttemptStatusResponse(payment.getAttemptId(), METHOD, status, payment.getAmount(),
-                payment.getCurrency(), payment.getTxHash());
+        return new AttemptStatusResponse(payment.getAttemptId(), METHOD, payment.getStatus().getPspStatus(),
+                payment.getAmount(), payment.getCurrency(), payment.getTxHash());
     }
 }

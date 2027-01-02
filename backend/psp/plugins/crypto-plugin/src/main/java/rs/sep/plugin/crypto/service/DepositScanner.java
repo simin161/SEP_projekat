@@ -92,10 +92,10 @@ public class DepositScanner {
             if (attemptId == null || transfer.wei().signum() == 0) {
                 continue;
             }
-            int inserted = deposits.insertIfAbsent(transfer.txHash(), attemptId,
+            int recorded = deposits.recordSeen(transfer.txHash(), attemptId,
                     transfer.from().toLowerCase(Locale.ROOT), transfer.wei(), block.number(), block.time(),
                     clock.instant());
-            if (inserted == 1) {
+            if (recorded == 1) {
                 log.info("Deposit {} for attempt {} seen in block {}", transfer.txHash(), attemptId, block.number());
             }
         }

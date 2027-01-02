@@ -6,8 +6,10 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.math.BigInteger;
 import java.time.Instant;
@@ -15,6 +17,7 @@ import java.util.UUID;
 
 @Getter
 @NoArgsConstructor
+@AllArgsConstructor
 @Entity
 @Table(name = "crypto_deposit")
 public class CryptoDeposit {
@@ -40,6 +43,7 @@ public class CryptoDeposit {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
+    @Setter
     private DepositStatus status;
 
     @Column(nullable = false)

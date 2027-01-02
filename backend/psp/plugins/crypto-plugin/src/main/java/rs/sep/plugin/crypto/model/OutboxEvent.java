@@ -16,6 +16,8 @@ import java.util.UUID;
 @Table(name = "outbox_event")
 public class OutboxEvent {
 
+    public static final String ATTEMPT_RESULT = "AttemptResult";
+
     @Id
     private UUID id;
 
