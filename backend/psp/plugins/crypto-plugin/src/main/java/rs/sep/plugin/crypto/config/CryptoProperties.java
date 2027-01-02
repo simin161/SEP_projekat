@@ -15,6 +15,10 @@ public record CryptoProperties(
         @DefaultValue("") String refundPrivateKey
 ) {
 
+    public String network() {
+        return "eip155:" + chainId;
+    }
+
     @Override
     public String toString() {
         return "CryptoProperties[chainId=" + chainId

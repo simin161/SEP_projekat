@@ -56,7 +56,7 @@ public class AttemptService {
         this.properties = properties;
         this.tx = new TransactionTemplate(transactionManager);
         this.clock = clock;
-        this.network = "eip155:" + properties.chainId();
+        this.network = properties.network();
     }
 
     public record Outcome(InitiateAttemptResponse response, boolean created) {

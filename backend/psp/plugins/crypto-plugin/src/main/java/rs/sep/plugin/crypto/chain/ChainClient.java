@@ -1,0 +1,12 @@
+package rs.sep.plugin.crypto.chain;
+
+import java.util.Optional;
+
+public interface ChainClient {
+
+    long head();
+
+    ChainBlock block(long number);
+
+    Optional<TxReceipt> receipt(String txHash);
+}
