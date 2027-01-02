@@ -9,4 +9,10 @@ public interface ChainClient {
     ChainBlock block(long number);
 
     Optional<TxReceipt> receipt(String txHash);
+
+    long pendingNonce(String address);
+
+    Fees fees();
+
+    void broadcast(String signedTx);
 }

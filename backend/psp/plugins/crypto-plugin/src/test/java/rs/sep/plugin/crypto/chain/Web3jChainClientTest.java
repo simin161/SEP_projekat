@@ -4,6 +4,8 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import rs.sep.plugin.crypto.config.CryptoProperties;
 
 import java.io.IOException;
@@ -21,6 +23,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class Web3jChainClientTest {
@@ -36,6 +39,7 @@ class Web3jChainClientTest {
 
     private final Map<String, String> results = new ConcurrentHashMap<>();
     private final List<String> calls = new CopyOnWriteArrayList<>();
+    private final List<String> bodies = new CopyOnWriteArrayList<>();
     private volatile int httpStatus = 200;
     private HttpServer server;
     private Web3jChainClient client;
@@ -49,6 +53,7 @@ class Web3jChainClientTest {
             Matcher matcher = METHOD.matcher(request);
             String method = matcher.find() ? matcher.group(1) : "";
             calls.add(method);
+            bodies.add(request);
             String result = results.getOrDefault(method, "null");
             String body = result.startsWith("error:")
                     ? "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32005,\"message\":\"" + result.substring(6) + "\"}}"
@@ -156,6 +161,48 @@ class Web3jChainClientTest {
                 .isInstanceOf(ChainUnavailableException.class)
                 .hasMessage("sep.crypto.rpc-url is not set");
         withoutUrl.close();
+    }
+
+    @Test
+    void readsPendingNonce() {
+        results.put("eth_getTransactionCount", "\"0x7\"");
+
+        assertThat(client.pendingNonce("0xabc")).isEqualTo(7);
+        assertThat(bodies.getLast()).contains("\"0xabc\",\"pending\"");
+    }
+
+    @Test
+    void maxFeeLeavesRoomForBaseFeeToDouble() {
+        results.put("eth_maxPriorityFeePerGas", "\"0x3e8\"");
+        results.put("eth_getBlockByNumber", "{\"number\":\"0x10\",\"baseFeePerGas\":\"0x2710\",\"transactions\":[]}");
+
+        assertThat(client.fees()).isEqualTo(new Fees(BigInteger.valueOf(1_000), BigInteger.valueOf(21_000)));
+    }
+
+    @Test
+    void broadcastsSignedTransaction() {
+        results.put("eth_sendRawTransaction", "\"" + TX_HASH + "\"");
+
+        client.broadcast("0x02f8");
+
+        assertThat(bodies.getLast()).contains("\"eth_sendRawTransaction\"", "\"0x02f8\"");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"already known", "AlreadyKnown", "Known transaction"})
+    void transactionThatNodeAlreadyHasIsNotAnError(String message) {
+        results.put("eth_sendRawTransaction", "error:" + message);
+
+        assertThatCode(() -> client.broadcast("0x02f8")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void refusedTransactionIsUnavailable() {
+        results.put("eth_sendRawTransaction", "error:insufficient funds for gas");
+
+        assertThatThrownBy(() -> client.broadcast("0x02f8"))
+                .isInstanceOf(ChainUnavailableException.class)
+                .hasMessage("eth_sendRawTransaction failed: insufficient funds for gas");
     }
 
     private static String receipt(String status) {

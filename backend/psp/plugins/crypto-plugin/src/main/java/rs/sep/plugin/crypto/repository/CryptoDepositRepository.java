@@ -35,4 +35,12 @@ public interface CryptoDepositRepository extends JpaRepository<CryptoDeposit, St
 
     @Query("SELECT d.attemptId FROM CryptoDeposit d WHERE d.txHash = :txHash")
     Optional<UUID> findAttemptId(@Param("txHash") String txHash);
+
+    @Query("""
+            SELECT d.txHash FROM CryptoDeposit d
+            WHERE d.status = TO_RETURN
+              AND NOT EXISTS (SELECT 1 FROM CryptoRefund r WHERE r.depositTxHash = d.txHash)
+            ORDER BY d.blockNumber
+            """)
+    List<String> findNotReturned();
 }

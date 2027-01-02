@@ -5,9 +5,11 @@ import okhttp3.OkHttpClient;
 import org.springframework.stereotype.Component;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.DefaultBlockParameter;
+import org.web3j.protocol.core.DefaultBlockParameterName;
 import org.web3j.protocol.core.Request;
 import org.web3j.protocol.core.Response;
 import org.web3j.protocol.core.methods.response.EthBlock;
+import org.web3j.protocol.core.methods.response.EthSendTransaction;
 import org.web3j.protocol.exceptions.ClientConnectionException;
 import org.web3j.protocol.http.HttpService;
 import rs.sep.plugin.crypto.config.CryptoProperties;
@@ -17,6 +19,7 @@ import java.math.BigInteger;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Component
@@ -63,6 +66,35 @@ public class Web3jChainClient implements ChainClient {
                 .map(receipt -> new TxReceipt(receipt.getBlockNumber().longValueExact(), receipt.isStatusOK()));
     }
 
+    @Override
+    public long pendingNonce(String address) {
+        return call(web3j.ethGetTransactionCount(address, DefaultBlockParameterName.PENDING))
+                .getTransactionCount().longValueExact();
+    }
+
+    @Override
+    public Fees fees() {
+        BigInteger tip = call(web3j.ethMaxPriorityFeePerGas()).getMaxPriorityFeePerGas();
+        BigInteger baseFee = call(web3j.ethGetBlockByNumber(DefaultBlockParameterName.LATEST, false))
+                .getBlock().getBaseFeePerGas();
+        return new Fees(tip, baseFee.multiply(BigInteger.TWO).add(tip));
+    }
+
+    @Override
+    public void broadcast(String signedTx) {
+        checkNetwork();
+        Request<?, EthSendTransaction> request = web3j.ethSendRawTransaction(signedTx);
+        EthSendTransaction response = execute(request);
+        if (response.hasError() && !isAlreadyKnown(response.getError().getMessage())) {
+            throw failure(request, response);
+        }
+    }
+
+    private static boolean isAlreadyKnown(String message) {
+        String text = message.toLowerCase(Locale.ROOT).replace(" ", "");
+        return text.contains("alreadyknown") || text.contains("knowntransaction");
+    }
+
     @PreDestroy
     void close() {
         web3j.shutdown();
@@ -89,16 +121,22 @@ public class Web3jChainClient implements ChainClient {
     }
 
     private static <T extends Response<?>> T send(Request<?, T> request) {
-        T response;
+        T response = execute(request);
+        if (response.hasError()) {
+            throw failure(request, response);
+        }
+        return response;
+    }
+
+    private static <T extends Response<?>> T execute(Request<?, T> request) {
         try {
-            response = request.send();
+            return request.send();
         } catch (IOException | ClientConnectionException e) {
             throw new ChainUnavailableException(request.getMethod() + " failed", e);
         }
-        if (response.hasError()) {
-            throw new ChainUnavailableException(
-                    request.getMethod() + " failed: " + response.getError().getMessage());
-        }
-        return response;
+    }
+
+    private static ChainUnavailableException failure(Request<?, ?> request, Response<?> response) {
+        return new ChainUnavailableException(request.getMethod() + " failed: " + response.getError().getMessage());
     }
 }
